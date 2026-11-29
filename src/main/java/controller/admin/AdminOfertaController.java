@@ -4,12 +4,14 @@ import view.admin.AdminOfertaView;
 import view.admin.AnoAcademicoFormDialog;
 import view.admin.CursoFormDialog;
 import view.admin.FipFormDialog;
+import view.admin.FormadorExternoFormDialog;
 import view.admin.GradoFormDialog;
 import model.anoacademico.AnoAcademico;
 import model.curso.CursoDisplayDTO;
 import model.curso.CursoEdicionDTO;
 import model.fip.FipDisplayDTO;
 import model.fip.FipModel;
+import model.fip.FormadorExternoModel;
 import model.grado.GradoDisplayDTO;
 import model.matriculacion.MatriculacionDisplayDTO;
 import model.matriculacion.MatriculacionModel;
@@ -25,6 +27,7 @@ import util.SwingUtil;
 import util.Util;
 import util.exception.ValidationException;
 
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
@@ -60,6 +63,7 @@ public class AdminOfertaController {
 	private MatriculacionModel matriculacionModel;
 	private AnoAcademicoModel anoAcademicoModel;
 	private FipModel fipModel;
+	private FormadorExternoModel formadorExternoModel;
 
 	// Estado del Año Académico actual
 	private AnoAcademico anoAcademicoActual;
@@ -84,6 +88,7 @@ public class AdminOfertaController {
 		this.matriculacionModel = new MatriculacionModel(db);
 		this.anoAcademicoModel = new AnoAcademicoModel(db);
 		this.fipModel = new FipModel(db);
+		this.formadorExternoModel = new FormadorExternoModel(db);
 		this.initView();
 	}
 
@@ -98,6 +103,7 @@ public class AdminOfertaController {
 		this.matriculacionModel = matriculacionModel;
 		this.anoAcademicoModel = new AnoAcademicoModel(db);
 		this.fipModel = new FipModel(db);
+		this.formadorExternoModel = new FormadorExternoModel(db);
 		this.initView();
 	}
 
@@ -183,8 +189,6 @@ public class AdminOfertaController {
 		onVolverInicio.run();
 	}
 
-	// TODO: cuando GradoFormDialog tenga el desplegable de ramas, leer aqui y en onModificarGrado el valor de BD
-	// de la rama seleccionada (sin tilde) en lugar de getTxtRama().getText(), y preseleccionar la actual al modificar
 	private void onAnadirGrado() {
 		gradoModel.validarCreacionGrado(getAnioActualId(), RelojSistema.getInstance().hoyIso());
 		GradoFormDialog form = new GradoFormDialog(view.getFrame());
@@ -275,16 +279,14 @@ public class AdminOfertaController {
 	}
 
 	/**
-	 * Formulario "Crear FIP" (HU 37165): al pulsar "Crear" se pide confirmación y, con "Sí", se intenta crear.
-	 * Si falla, se muestra el motivo y el formulario sigue abierto con lo escrito.
+	 * Formulario "Crear FIP" (HU 37165 y 37166): el responsable puede ser un profesor de plantilla o un formador
+	 * externo. Al pulsar "Crear" se pide confirmación y, con "Sí", se intenta crear. Si falla, se muestra el motivo y
+	 * el formulario sigue abierto con lo escrito.
 	 */
 	private void onCrearFip() {
 		FipFormDialog form = new FipFormDialog(view.getFrame());
-		for (ProfesorDTO profesor : new ProfesorModel(db).getProfesores()) {
-			form.getCbProfesor().addItem(profesor);
-		}
-		form.getCbProfesor().setSelectedIndex(-1);
-		ComboBuscable.hacerBuscable(form.getCbProfesor());
+		cargarDocentesFip(form, null);
+		form.getBtnAnadirFormador().addActionListener(e -> SwingUtil.exceptionWrapper(() -> onAnadirFormador(form)));
 
 		form.getBtnCrear().addActionListener(e -> SwingUtil.exceptionWrapper(() -> {
 			int confirm = JOptionPane.showConfirmDialog(form.getDialog(),
@@ -294,10 +296,17 @@ public class AdminOfertaController {
 				return;
 			}
 			try {
-				ProfesorDTO profesor = ComboBuscable.getSeleccion(form.getCbProfesor());
-				fipModel.crearFip(form.getTxtNombre().getText(), profesor != null ? profesor.getProfesorId() : null,
-						fechaInputAIso(form.getTxtFechaInicio().getText()),
-						fechaInputAIso(form.getTxtFechaFin().getText()), RelojSistema.getInstance().hoyIso());
+				ProfesorDTO responsable = ComboBuscable.getSeleccion(form.getCbProfesor());
+				String nombre = form.getTxtNombre().getText();
+				String fechaInicio = fechaInputAIso(form.getTxtFechaInicio().getText());
+				String fechaFin = fechaInputAIso(form.getTxtFechaFin().getText());
+				String hoy = RelojSistema.getInstance().hoyIso();
+				if (responsable != null && responsable.isEsExterno()) {
+					fipModel.crearFipFormadorExterno(nombre, responsable.getProfesorId(), fechaInicio, fechaFin, hoy);
+				} else {
+					fipModel.crearFip(nombre, responsable != null ? responsable.getProfesorId() : null, fechaInicio,
+							fechaFin, hoy);
+				}
 			} catch (ValidationException ex) {
 				JOptionPane.showMessageDialog(form.getDialog(), "No se ha podido crear la FIP: " + ex.getMessage(),
 						"Crear FIP", JOptionPane.ERROR_MESSAGE);
@@ -307,6 +316,54 @@ public class AdminOfertaController {
 			JOptionPane.showMessageDialog(view.getFrame(), "Se ha creado con éxito.", "Crear FIP",
 					JOptionPane.INFORMATION_MESSAGE);
 			cargarFips();
+		}));
+		form.mostrar();
+	}
+
+	/**
+	 * Rellena el combo de responsable de "Crear FIP" con los profesores de plantilla y los formadores externos.
+	 * @param formadorExternoId formador externo que queda seleccionado; null para dejar el combo sin selección
+	 */
+	private void cargarDocentesFip(FipFormDialog form, String formadorExternoId) {
+		List<ProfesorDTO> docentes = formadorExternoModel.getDocentesFip();
+		form.getCbProfesor().setModel(new DefaultComboBoxModel<>(docentes.toArray(new ProfesorDTO[0])));
+		form.getCbProfesor().setSelectedIndex(-1);
+		ComboBuscable.hacerBuscable(form.getCbProfesor());
+		for (ProfesorDTO docente : docentes) {
+			if (docente.isEsExterno() && docente.getProfesorId().equals(formadorExternoId)) {
+				form.getCbProfesor().setSelectedItem(docente);
+			}
+		}
+	}
+
+	/**
+	 * "Añadir formador" (HU 37166): al pulsar "Crear" se pide confirmación y, con "Sí", se intenta crear. Si sale
+	 * bien, se vuelve a "Crear FIP" con el nuevo formador seleccionado; si falla, se muestra el motivo y el
+	 * formulario sigue abierto con lo escrito.
+	 */
+	private void onAnadirFormador(FipFormDialog formFip) {
+		FormadorExternoFormDialog form = new FormadorExternoFormDialog(formFip.getDialog());
+		form.getBtnCrear().addActionListener(e -> SwingUtil.exceptionWrapper(() -> {
+			int confirm = JOptionPane.showConfirmDialog(form.getDialog(),
+					"¿Estás seguro de que quieres crear el formador externo?",
+					"Crear formador externo", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+			if (confirm != JOptionPane.YES_OPTION) {
+				return;
+			}
+			String formadorExternoId;
+			try {
+				formadorExternoId = formadorExternoModel.crearFormadorExterno(form.getTxtNombre().getText(),
+						form.getTxtApellidos().getText(), form.getTxtEmail().getText());
+			} catch (ValidationException ex) {
+				JOptionPane.showMessageDialog(form.getDialog(),
+						"No se ha podido crear el formador externo: " + ex.getMessage(), "Crear formador externo",
+						JOptionPane.ERROR_MESSAGE);
+				return;
+			}
+			form.cerrar();
+			JOptionPane.showMessageDialog(formFip.getDialog(), "Se ha creado con éxito.", "Crear formador externo",
+					JOptionPane.INFORMATION_MESSAGE);
+			cargarDocentesFip(formFip, formadorExternoId);
 		}));
 		form.mostrar();
 	}
