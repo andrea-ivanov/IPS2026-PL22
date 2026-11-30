@@ -2,6 +2,7 @@ package model.fip;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -65,6 +66,14 @@ public class InscripcionFIPModel {
 	public List<InscritoFipDTO> getInscritos(String fipId) {
 		validarObligatorio(fipId, "Seleccione una FIP");
 		return repositorio().findInscritos(fipId.trim());
+	}
+
+	/** FIP en las que está inscrito un alumno, para su expediente (HU 36967) */
+	public List<MatriculaFipDisplayDTO> getFipsAlumno(String alumnoId) {
+		if (alumnoId == null || alumnoId.trim().isEmpty()) {
+			return new ArrayList<>();
+		}
+		return repositorio().findFipsByAlumno(alumnoId.trim());
 	}
 
 	/**

@@ -7,6 +7,8 @@ import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 
 import model.contrato.ContratoAlumnoDTO;
+import model.contrato.ContratoAlumnoModel;
+import model.fip.InscripcionFIPModel;
 import model.fip.MatriculaFipDisplayDTO;
 import model.matriculacion.CalificacionDisplayDTO;
 import model.matriculacion.HitosPermanenciaDTO;
@@ -221,13 +223,9 @@ public class MisMatriculasController {
 
     /**
      * Carga los contratos y las Formaciones Internas del Personal (FIP) del
-     * estudiante (HU 36967).
+     * estudiante desde base de datos (HU 36967).
      * Si el estudiante no tiene ningún contrato registrado con la universidad, la
-     * pestaña "FIP"
-     * permanece oculta en el expediente.
-     * 
-     * TODO: MUESTRA PRUEBA DE ALUMNO CON CONTRATO HASTA QUE SE IMPLEMENTE EL MODELO
-     * DE DATOS
+     * pestaña "FIP" permanece oculta en el expediente.
      */
     private void cargarFipYContratos() {
         if (view.getTableModelContratos() == null || view.getTableModelFip() == null) {
@@ -240,46 +238,11 @@ public class MisMatriculasController {
         }
         Database db = model.getDb();
         String id = alumnoId.trim();
-        if (!existeTabla(db, "ContratoAlumno")) {
-            // Mientras las tablas de Sprint 3 no estén en schema.sql, mostramos datos de
-            // vista previa para AL0001
-            if ("AL0001".equalsIgnoreCase(id)) {
-                mostrarDatosFip(
-                        List.of(
-                                new ContratoAlumnoDTO("CT0003", "AL0001", "Apoyo a la docencia", "2027-01-15",
-                                        "2027-07-15"),
-                                new ContratoAlumnoDTO("CT0001", "AL0001", "Becaria del departamento", "2026-09-01",
-                                        "2027-06-30"),
-                                new ContratoAlumnoDTO("CT0002", "AL0001", "Colaboracion en biblioteca", "2025-10-01",
-                                        "2026-06-30")),
-                        List.of(
-                                new MatriculaFipDisplayDTO("FIP003", "Prevencion de Riesgos en Laboratorio",
-                                        "2026-12-01", "2026-12-10", "PENDIENTE"),
-                                new MatriculaFipDisplayDTO("FIP002", "Proteccion de Datos y Ciberseguridad",
-                                        "2026-10-05", "2026-10-15", "APTO"),
-                                new MatriculaFipDisplayDTO("FIP001", "Gestion Documental Universitaria", "2026-09-10",
-                                        "2026-09-20", "NO APTO")));
-            } else {
-                mostrarDatosFip(new ArrayList<>(), new ArrayList<>());
-            }
-            return;
-        }
-        List<ContratoAlumnoDTO> contratos = db.executeQueryPojo(ContratoAlumnoDTO.class,
-                "SELECT contratoId, alumnoId, descripcion, fechaInicio, fechaFin FROM ContratoAlumno "
-                        + "WHERE alumnoId = ? ORDER BY fechaInicio DESC, contratoId DESC",
-                id);
-        List<MatriculaFipDisplayDTO> fips = new ArrayList<>();
-        if (!contratos.isEmpty() && existeTabla(db, "FIP") && existeTabla(db, "MatriculaFIP")) {
-            fips = db.executeQueryPojo(MatriculaFipDisplayDTO.class,
-                    "SELECT f.fipId, f.nombre, f.fechaInicio, f.fechaFin, "
-                            + "CASE WHEN f.fechaCierreActa IS NULL THEN 'PENDIENTE' "
-                            + "     ELSE COALESCE(mf.resultado, 'PENDIENTE') END AS resultado "
-                            + "FROM MatriculaFIP mf "
-                            + "JOIN FIP f ON f.fipId = mf.fipId "
-                            + "WHERE mf.alumnoId = ? "
-                            + "ORDER BY f.fechaInicio DESC, f.fipId DESC",
-                    id);
-        }
+        ContratoAlumnoModel contratoModel = new ContratoAlumnoModel(db);
+        List<ContratoAlumnoDTO> contratos = contratoModel.getContratos(id);
+        List<MatriculaFipDisplayDTO> fips = contratos.isEmpty()
+                ? new ArrayList<>()
+                : new InscripcionFIPModel(db).getFipsAlumno(id);
         mostrarDatosFip(contratos, fips);
     }
 
@@ -328,12 +291,6 @@ public class MisMatriculasController {
             }
         }
         SwingUtil.autoAdjustColumns(view.getTableFip());
-    }
-
-    private boolean existeTabla(Database db, String nombreTabla) {
-        return !db.executeQueryArray(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND LOWER(name) = LOWER(?)",
-                nombreTabla).isEmpty();
     }
 
     private void verNotasDeAsignaturaSeleccionada() {
