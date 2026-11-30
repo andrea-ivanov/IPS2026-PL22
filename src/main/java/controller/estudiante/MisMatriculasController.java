@@ -10,6 +10,7 @@ import model.contrato.ContratoAlumnoDTO;
 import model.contrato.ContratoAlumnoModel;
 import model.fip.InscripcionFIPModel;
 import model.fip.MatriculaFipDisplayDTO;
+import util.exception.ResourceNotFoundException;
 import model.matriculacion.CalificacionDisplayDTO;
 import model.matriculacion.HitosPermanenciaDTO;
 import model.matriculacion.MatriculacionDisplayDTO;
@@ -238,8 +239,12 @@ public class MisMatriculasController {
         }
         Database db = model.getDb();
         String id = alumnoId.trim();
-        ContratoAlumnoModel contratoModel = new ContratoAlumnoModel(db);
-        List<ContratoAlumnoDTO> contratos = contratoModel.getContratos(id);
+        List<ContratoAlumnoDTO> contratos;
+        try {
+            contratos = new ContratoAlumnoModel(db).getContratos(id);
+        } catch (ResourceNotFoundException ex) {
+            contratos = new ArrayList<>();
+        }
         List<MatriculaFipDisplayDTO> fips = contratos.isEmpty()
                 ? new ArrayList<>()
                 : new InscripcionFIPModel(db).getFipsAlumno(id);
