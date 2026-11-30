@@ -212,7 +212,7 @@ public class AdminOfertaView {
         Estilo.estilizarTituloTarjeta(lblTituloFip);
         lblProfesorFip = Estilo.etiqueta("Profesor:");
         lblCorreoFip = Estilo.etiqueta("Correo:");
-        lblFormacionFip = Estilo.etiqueta("Formación:");
+        lblFormacionFip = Estilo.etiqueta("Duración:");
 
         JPanel datos = new JPanel(new GridLayout(3, 1, 0, 10));
         datos.setOpaque(false);
@@ -377,7 +377,7 @@ public class AdminOfertaView {
         lblTituloFip.setText("FIP - " + fip.getNombre());
         lblProfesorFip.setText("Profesor: " + fip.getResponsable());
         lblCorreoFip.setText("Correo: " + fip.getEmail());
-        lblFormacionFip.setText("Formación: " + formatearFecha(fip.getFechaInicio()) + " - "
+        lblFormacionFip.setText("Duración: " + formatearFecha(fip.getFechaInicio()) + " - "
                 + formatearFecha(fip.getFechaFin()));
         cardLayout.show(cardsPanel, "FIP");
         currentView = "FIP";

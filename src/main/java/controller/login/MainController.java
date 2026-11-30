@@ -23,8 +23,8 @@ import controller.secretario.SecretarioController;
 import controller.profesor.ProfesorController;
 import controller.revisor.RevisorController;
 import model.alumno.AlumnoModel;
+import model.fip.FormadorExternoModel;
 import model.profesor.ProfesorDTO;
-import model.profesor.ProfesorModel;
 import model.acta.ActaModel;
 import model.gestionmatricula.GestionMatriculaModel;
 import model.grado.GradoModel;
@@ -160,10 +160,11 @@ public class MainController {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
+    /** Profesores de plantilla y formadores externos (HU 37166), estos marcados con «(externo)» */
     private void cargarProfesores() {
-        ProfesorModel profesorModel = new ProfesorModel(db);
+        FormadorExternoModel formadorExternoModel = new FormadorExternoModel(db);
         view.getCbProfesores().setModel(
-                new DefaultComboBoxModel<>(profesorModel.getProfesores().toArray(new ProfesorDTO[0])));
+                new DefaultComboBoxModel<>(formadorExternoModel.getDocentesFip().toArray(new ProfesorDTO[0])));
         // se puede escribir parte del nombre, apellidos o id para buscar el profesor
         // (como el combo de alumnos)
         ComboBuscable.hacerBuscable(view.getCbProfesores());
