@@ -64,12 +64,13 @@ public class MatriculaFipDisplayDTO {
 	}
 
 	/**
-	 * Resultado legible para la columna "Resultado": 'PENDIENTE', 'APTO' o 'NO APTO'.
+	 * Resultado legible para la columna "Resultado": 'PENDIENTE', 'APTO' o 'NO
+	 * APTO'.
 	 */
 	public String getResultadoTexto() {
 		if (resultado == null || resultado.trim().isEmpty()) {
 			return "PENDIENTE";
 		}
-		return resultado.trim().toUpperCase();
+		return resultado.trim().toUpperCase().replace('_', ' ');
 	}
 }

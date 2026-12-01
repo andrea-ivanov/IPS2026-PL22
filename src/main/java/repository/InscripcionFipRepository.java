@@ -12,6 +12,7 @@ import org.apache.commons.dbutils.handlers.ScalarHandler;
 
 import model.fip.FIPDTO;
 import model.fip.InscritoFipDTO;
+import model.fip.MatriculaFipDisplayDTO;
 import util.Database;
 
 /**
@@ -52,6 +53,22 @@ public class InscripcionFipRepository {
 						+ "LEFT JOIN Profesor p ON p.profesorId = i.profesorId "
 						+ "WHERE i.fipId = ? ORDER BY i.fechaInscripcion, i.inscripcionId",
 				fipId);
+	}
+
+	/**
+	 * FIP en las que está inscrito el alumno, de la más reciente a la más antigua (HU 36967).
+	 * Hasta que se cierra el acta (fechaCierreActa IS NULL), el resultado visible es 'PENDIENTE'.
+	 */
+	public List<MatriculaFipDisplayDTO> findFipsByAlumno(String alumnoId) {
+		return db.executeQueryPojo(MatriculaFipDisplayDTO.class,
+				"SELECT f.fipId, f.nombre, f.fechaInicio, f.fechaFin, "
+						+ "CASE WHEN f.fechaCierreActa IS NULL THEN 'PENDIENTE' "
+						+ "     ELSE COALESCE(i.resultado, 'PENDIENTE') END AS resultado "
+						+ "FROM InscripcionFip i "
+						+ "JOIN Fip f ON f.fipId = i.fipId "
+						+ "WHERE i.alumnoId = ? "
+						+ "ORDER BY f.fechaInicio DESC, f.fipId DESC",
+				alumnoId);
 	}
 
 	/** Si el alumno o el profesor ya está inscrito en la FIP */
