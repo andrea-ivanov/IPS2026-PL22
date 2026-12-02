@@ -116,7 +116,12 @@ public class ActaFipModel {
 
 	/** El acta está abierta mientras no tiene fecha de cierre */
 	public static boolean actaAbierta(FipActaDisplayDTO fip) {
-		return fip.getFechaCierreActa() == null;
+		return actaAbierta(fip.getFechaCierreActa());
+	}
+
+	/** Igual que la anterior a partir de la fecha de cierre; la usa también la consulta del asistente (HU 37151) */
+	public static boolean actaAbierta(String fechaCierreActa) {
+		return fechaCierreActa == null;
 	}
 
 	/** Con el acta abierta, desde el fin de la FIP hasta el último día del plazo (ambos incluidos) */
