@@ -12,6 +12,9 @@ import model.microcredencial.CalificacionMicrocredencialDTO;
 import model.microcredencial.MicrocredencialDisplayDTO;
 import model.microcredencial.MicrocredencialModel;
 import model.anoacademico.AnoAcademicoModel;
+import model.fip.ActaFipModel;
+import model.fip.FipActaDisplayDTO;
+import model.fip.InscritoFipDTO;
 import model.profesor.ProfesorDTO;
 import model.profesor.ProfesorModel;
 import model.propuesta.PropuestaDisplayDTO;
@@ -24,7 +27,9 @@ import view.comun.Estilo;
 import view.profesor.MicrocredencialFormDialog;
 import view.profesor.ProfesorView;
 
+import javax.swing.DefaultCellEditor;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -41,6 +46,9 @@ import java.util.TreeSet;
 
 public class ProfesorController {
     private static final int COLUMNA_NOTA = 4;
+    private static final int COLUMNA_RESULTADO_FIP = 4;
+    // así se ve en la tabla de asistentes el NO_APTO de la BD (HU 37150)
+    private static final String NO_APTO_TEXTO = "NO APTO";
 
     private ProfesorView view;
     private ProfesorModel profesorModel;
@@ -48,6 +56,7 @@ public class ProfesorController {
     private PropuestaModel propuestaModel;
     private MicrocredencialModel microcredencialModel;
     private ActaMicrocredencialModel actaMicrocredencialModel;
+    private ActaFipModel actaFipModel;
     private AnoAcademicoModel anoAcademicoModel;
     // profesor que ha entrado desde la pantalla de inicio
     private ProfesorDTO profesor;
@@ -61,6 +70,9 @@ public class ProfesorController {
     private List<ActaDisplayDTO> actas = new ArrayList<>();
     // microcredenciales del profesor, en el mismo orden que las filas de su tabla (HU 36459)
     private List<MicrocredencialDisplayDTO> microcredenciales = new ArrayList<>();
+    // FIP de las que es responsable y asistentes de la seleccionada, en el orden de sus tablas (HU 37150)
+    private List<FipActaDisplayDTO> fips = new ArrayList<>();
+    private List<InscritoFipDTO> asistentesFip = new ArrayList<>();
     // Accion al pulsar "Volver al inicio" (mostrar la pantalla de seleccion de rol)
     private Runnable onVolverInicio = () -> { };
 
@@ -73,6 +85,7 @@ public class ProfesorController {
         this.propuestaModel = new PropuestaModel(db);
         this.microcredencialModel = new MicrocredencialModel(db);
         this.actaMicrocredencialModel = new ActaMicrocredencialModel(db);
+        this.actaFipModel = new ActaFipModel(db);
         this.anoAcademicoModel = new AnoAcademicoModel(db);
         this.initView();
     }
@@ -112,8 +125,20 @@ public class ProfesorController {
                 .addActionListener(e -> SwingUtil.exceptionWrapper(() -> guardarNotasMicrocredencial()));
         view.getBtnCerrarActaMicrocredencial()
                 .addActionListener(e -> SwingUtil.exceptionWrapper(() -> cerrarActaMicrocredencial()));
-        // el profesor ya viene elegido de la pantalla de inicio: se cargan sus pestañas al abrir
-        SwingUtil.exceptionWrapper(() -> cargarAsignaciones());
+        view.getTabFips().getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting())
+                SwingUtil.exceptionWrapper(() -> cargarAsistentesFip());
+        });
+        view.getBtnGuardarCalificacionesFip()
+                .addActionListener(e -> SwingUtil.exceptionWrapper(() -> guardarCalificacionesFip()));
+        // el profesor ya viene elegido de la pantalla de inicio: se cargan sus pestañas al abrir.
+        // Un formador externo no tiene asignaciones ni microcredenciales: solo ve sus FIP
+        if (profesor.isEsExterno()) {
+            view.mostrarSoloFip();
+        } else {
+            SwingUtil.exceptionWrapper(() -> cargarAsignaciones());
+        }
+        SwingUtil.exceptionWrapper(() -> cargarFips());
     }
 
     /** Carga las tres pestañas (asignaciones, propuestas y microcredenciales) del profesor */
@@ -545,6 +570,131 @@ public class ProfesorController {
                 return;
             }
         }
+    }
+
+    // =========================================================================
+    // HU 37150: calificación de los asistentes de una FIP
+    // =========================================================================
+
+    /** "Mis FIP": las FIP de las que es responsable el profesor o el formador externo */
+    private void cargarFips() {
+        fips = actaFipModel.getFipsDelResponsable(profesor);
+        DefaultTableModel model = new DefaultTableModel(
+                new String[] { "Código", "Nombre", "Inicio", "Fin", "Asistentes", "Sin calificar", "Acta" }, 0);
+        for (FipActaDisplayDTO f : fips)
+            model.addRow(new Object[] { f.getFipId(), f.getNombre(), f.getFechaInicio(), f.getFechaFin(),
+                    f.getAsistentes(), f.getPendientes(),
+                    ActaFipModel.actaAbierta(f) ? "ABIERTA" : "CERRADA el " + f.getFechaCierreActa() });
+        view.getTabFips().setModel(model);
+        SwingUtil.autoAdjustColumns(view.getTabFips());
+        cargarAsistentesFip();
+    }
+
+    /** La FIP seleccionada en "Mis FIP", o null */
+    private FipActaDisplayDTO getFipSeleccionada() {
+        int fila = view.getTabFips().getSelectedRow();
+        return fila < 0 || fila >= fips.size() ? null : fips.get(fila);
+    }
+
+    /**
+     * Asistentes de la FIP seleccionada con su resultado. El resultado solo se puede elegir (APTO o NO APTO) desde
+     * el fin de la FIP hasta 15 días después y con el acta abierta
+     */
+    private void cargarAsistentesFip() {
+        FipActaDisplayDTO fip = getFipSeleccionada();
+        view.getBtnGuardarCalificacionesFip().setEnabled(false);
+        if (fip == null) {
+            asistentesFip = new ArrayList<>();
+            view.getTabAsistentesFip().setModel(new DefaultTableModel());
+            view.getLblEstadoFip().setText(fips.isEmpty() ? "No eres responsable de ninguna FIP" : "Selecciona una FIP");
+            return;
+        }
+
+        String hoy = RelojSistema.getInstance().hoyIso();
+        boolean editable = ActaFipModel.puedeCalificar(fip, hoy);
+        asistentesFip = actaFipModel.getAsistentes(profesor, fip.getFipId());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[] { "Inscripción", "Código", "Asistente", "Tipo", "Resultado" }, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return editable && column == COLUMNA_RESULTADO_FIP;
+            }
+        };
+        for (InscritoFipDTO a : asistentesFip)
+            model.addRow(new Object[] { a.getInscripcionId(), a.getUsuarioId(), a.getUsuario(), a.getTipo(),
+                    resultadoTexto(a.getResultado()) });
+        view.getTabAsistentesFip().setModel(model);
+        // se elige de una lista: no se puede escribir otro valor ni volver a PENDIENTE
+        view.getTabAsistentesFip().getColumnModel().getColumn(COLUMNA_RESULTADO_FIP).setCellEditor(
+                new DefaultCellEditor(new JComboBox<>(new String[] { ActaFipModel.APTO, NO_APTO_TEXTO })));
+        SwingUtil.autoAdjustColumns(view.getTabAsistentesFip());
+
+        String estado;
+        if (!ActaFipModel.actaAbierta(fip))
+            estado = "Acta CERRADA el " + fip.getFechaCierreActa() + ": solo lectura";
+        else if (hoy.compareTo(fip.getFechaFin()) < 0)
+            estado = "La FIP termina el " + fip.getFechaFin() + ": todavía no se puede calificar";
+        else if (!editable)
+            estado = "El plazo para calificar terminó el " + ActaFipModel.finPlazoCalificacion(fip) + ": solo lectura";
+        else
+            estado = "Elige APTO o NO APTO para cada asistente · Puedes calificar hasta el "
+                    + ActaFipModel.finPlazoCalificacion(fip);
+        if (asistentesFip.isEmpty())
+            estado += " · Ningún asistente inscrito";
+        view.getLblEstadoFip().setText(estado);
+        view.getBtnGuardarCalificacionesFip().setEnabled(editable && !asistentesFip.isEmpty());
+    }
+
+    /**
+     * Calificaciones que han cambiado en la tabla (clave: inscripción, valor como en la BD: APTO o NO_APTO);
+     * confirma antes la celda que se esté editando
+     */
+    private Map<String, String> getCalificacionesFipCambiadas() {
+        if (view.getTabAsistentesFip().isEditing())
+            view.getTabAsistentesFip().getCellEditor().stopCellEditing();
+        Map<String, String> cambiadas = new LinkedHashMap<>();
+        TableModel model = view.getTabAsistentesFip().getModel();
+        for (int i = 0; i < model.getRowCount() && i < asistentesFip.size(); i++) {
+            String resultado = resultadoBd((String) model.getValueAt(i, COLUMNA_RESULTADO_FIP));
+            if (!resultado.equals(asistentesFip.get(i).getResultado()))
+                cambiadas.put(asistentesFip.get(i).getInscripcionId(), resultado);
+        }
+        return cambiadas;
+    }
+
+    private void guardarCalificacionesFip() {
+        FipActaDisplayDTO fip = getFipSeleccionada();
+        if (fip == null)
+            return;
+        Map<String, String> cambiadas = getCalificacionesFipCambiadas();
+        if (cambiadas.isEmpty()) {
+            JOptionPane.showMessageDialog(view.getFrame(), "No has cambiado ninguna calificación.",
+                    "Guardar calificaciones", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        actaFipModel.calificar(profesor, fip.getFipId(), cambiadas, RelojSistema.getInstance().hoyIso());
+        JOptionPane.showMessageDialog(view.getFrame(), "Calificaciones guardadas correctamente (" + cambiadas.size()
+                + ").", "Guardar calificaciones", JOptionPane.INFORMATION_MESSAGE);
+        // se recarga para actualizar "Sin calificar" y se vuelve a seleccionar la misma FIP
+        cargarFips();
+        seleccionarFip(fip.getFipId());
+    }
+
+    private void seleccionarFip(String fipId) {
+        for (int i = 0; i < fips.size(); i++) {
+            if (fips.get(i).getFipId().equals(fipId)) {
+                view.getTabFips().setRowSelectionInterval(i, i);
+                return;
+            }
+        }
+    }
+
+    private static String resultadoTexto(String resultado) {
+        return ActaFipModel.NO_APTO.equals(resultado) ? NO_APTO_TEXTO : resultado;
+    }
+
+    private static String resultadoBd(String texto) {
+        return NO_APTO_TEXTO.equals(texto) ? ActaFipModel.NO_APTO : texto;
     }
 
     private ActaDisplayDTO getActaSeleccionada() {

@@ -524,6 +524,15 @@ stateDiagram-v2
 - **Una única convocatoria:** no hay extraordinaria. *(Supuesto, pendiente de confirmar con el PO.)*
 - El alumno solo ve su nota en "Mis matriculaciones" cuando el acta está cerrada.
 
+### 5.9 Calificación de los asistentes de una FIP (HU 37150)
+
+`InscripcionFip.resultado`: `PENDIENTE` → `APTO` o `NO_APTO` (se puede cambiar entre ellos dentro del plazo)
+
+- Solo el responsable de la FIP la ve y califica a sus asistentes (alumnos y profesores): el profesor de `Fip.profesorId` o el formador externo de `Fip.formadorExternoId`. El formador externo entra por el login de profesor y solo tiene la pestaña "FIP".
+- Se califica desde el día de fin de la FIP hasta 15 días después (`ActaFipModel.DIAS_CALIFICACION_FIP`), como el acta de una microcredencial, y siempre que el acta esté abierta (`fechaCierreActa` nula). *(Supuesto, pendiente de confirmar con el PO.)*
+- Una calificación no vuelve a `PENDIENTE`. Las calificaciones se guardan todas o ninguna, en una transacción que vuelve a leer la FIP para no calificar un acta que se acabe de cerrar.
+- El cierre del acta de la FIP (`fechaCierreActa`, `cierreAutomatico`) no forma parte de esta historia. El alumno ve `PENDIENTE` en "Mis matriculaciones" hasta que el acta se cierra.
+
 ---
 
 ## 6. Reglas de negocio
@@ -1099,6 +1108,21 @@ SET estado = 'FINALIZADA', fechaCierreActa = date(finImparticion, '+15 days'), c
 WHERE estado = 'ACEPTADA' AND date(finImparticion, '+15 days') < '2026-11-10';
 ```
 
+### HU 37150 — Calificar a los asistentes de una FIP
+
+```sql
+-- FIP del responsable con asistentes y sin calificar (formador externo: f.formadorExternoId = 'FE001')
+SELECT f.fipId, f.nombre, f.fechaInicio, f.fechaFin, f.fechaCierreActa,
+       (SELECT COUNT(*) FROM InscripcionFip i WHERE i.fipId = f.fipId) AS asistentes,
+       (SELECT COUNT(*) FROM InscripcionFip i WHERE i.fipId = f.fipId AND i.resultado = 'PENDIENTE') AS pendientes
+FROM Fip f
+WHERE f.profesorId = 'P001'
+ORDER BY f.fechaFin DESC, f.fipId DESC;
+
+-- Calificar a un asistente (en una transaccion, solo si la inscripcion es de esa FIP)
+UPDATE InscripcionFip SET resultado = 'NO_APTO' WHERE inscripcionId = 'IF00013' AND fipId = 'FIP004';
+```
+
 ### HU 36411 — Métricas de los grados (revisor)
 
 ```sql
@@ -1246,6 +1270,12 @@ Los dobles grados comparten asignaturas con sus grados de origen. Hay 6 dictáme
 - **Dos microcredenciales de demostración** del profesor P001, de 3 créditos (60 €) y 30 plazas:
   - **MC051 "Taller de Testing con JUnit"**, con la matriculación abierta del 26 de octubre al 9 de noviembre de 2026 (HU 35987 y 36410). Tiene 2 inscripciones pagadas con tarjeta, 1 transferencia y 1 carta de pago pendientes de validar, y 1 sin pagar. Con 2 pagadas de 30 está por debajo del 10 %: si nadie más paga, el lote del 15 de noviembre la cancelará por baja demanda. Basta con validar una transferencia para salvarla.
   - **MC052 "Taller de Git Avanzado"**, con la impartición del 5 de octubre al 6 de noviembre de 2026 y el **acta abierta** (HU 36459). Tiene 5 alumnos, 3 con nota. El profesor puede cerrarla del 6 al 21 de noviembre; después la cierra el sistema.
+
+### FIP
+
+- **FIP004 "Metodologias Docentes Activas"** (P001) termina el 25 de noviembre de 2026: se puede calificar a sus asistentes hasta el 10 de diciembre (HU 37150). Tiene 3 asistentes pendientes, 1 APTO y 1 NO_APTO.
+- **FIP003 "Prevencion de Riesgos en Laboratorio"** (formador externo FE001) termina el 10 de diciembre: para calificarla hay que cambiar la fecha del sistema en el login a un día entre el 10 y el 25 de diciembre.
+- FIP001 y FIP002 tienen el acta cerrada (solo lectura).
 
 ### Pruebas automáticas
 

@@ -88622,7 +88622,7 @@ INSERT INTO Fip VALUES
 ('FIP001','Gestion Documental Universitaria','P001',NULL,'2026-09-01','2026-09-10','2026-09-20','2026-09-22',0),
 ('FIP002','Proteccion de Datos y Ciberseguridad',NULL,'FE002','2026-09-20','2026-10-05','2026-10-15','2026-10-30',1),
 ('FIP003','Prevencion de Riesgos en Laboratorio',NULL,'FE001','2026-10-20','2026-12-01','2026-12-10',NULL,0),
-('FIP004','Metodologias Docentes Activas','P001',NULL,'2026-10-25','2026-11-05','2026-11-15',NULL,0),
+('FIP004','Metodologias Docentes Activas','P001',NULL,'2026-10-25','2026-11-05','2026-11-25',NULL,0),
 ('FIP005','Inteligencia Artificial Aplicada a la Docencia','P086',NULL,'2026-11-01','2026-12-15','2026-12-22',NULL,0);
 
 -- =========================

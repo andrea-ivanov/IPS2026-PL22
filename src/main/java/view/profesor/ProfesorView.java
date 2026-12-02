@@ -48,6 +48,13 @@ public class ProfesorView {
     private JTable tabNotasMicrocredencial;
     private JButton btnGuardarNotasMicrocredencial;
     private JButton btnCerrarActaMicrocredencial;
+    // Pestaña de FIP: calificación de los asistentes (HU 37150)
+    private JTabbedPane tabs;
+    private JPanel panelFip;
+    private JTable tabFips;
+    private JLabel lblEstadoFip;
+    private JTable tabAsistentesFip;
+    private JButton btnGuardarCalificacionesFip;
 
     public ProfesorView() {
         initialize();
@@ -69,11 +76,13 @@ public class ProfesorView {
         JPanel panelProfesor = Estilo.cabecera("PANEL DE PROFESOR", lblProfesor, btnVolverInicio);
         contenido.add(panelProfesor, BorderLayout.NORTH);
 
-        JTabbedPane tabs = new JTabbedPane();
+        tabs = new JTabbedPane();
         Estilo.estilizarPestanas(tabs);
         tabs.addTab("  Mis asignaciones  ", createAsignacionesPanel());
         tabs.addTab("  Proponer asignatura  ", createPropuestasPanel());
         tabs.addTab("  Microcredenciales  ", createMicrocredencialesPanel());
+        panelFip = createFipPanel();
+        tabs.addTab("  FIP  ", panelFip);
         contenido.add(tabs, BorderLayout.CENTER);
     }
 
@@ -300,6 +309,64 @@ public class ProfesorView {
         return panel;
     }
 
+    /**
+     * Pestaña de la HU 37150: FIP de las que es responsable el profesor o el formador externo y sus asistentes,
+     * que se califican como APTO o NO APTO
+     */
+    private JPanel createFipPanel() {
+        JPanel panel = panelPestana();
+
+        JPanel panelMisFips = Estilo.tarjeta(new BorderLayout(0, 10));
+        panelMisFips.add(Estilo.tituloTarjeta("Mis FIP"), BorderLayout.NORTH);
+        tabFips = Estilo.tablaQueLlena();
+        Estilo.estilizarTabla(tabFips);
+        tabFips.setDefaultEditor(Object.class, null);
+        tabFips.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        panelMisFips.add(Estilo.scrollTabla(tabFips), BorderLayout.CENTER);
+
+        JPanel panelAsistentes = Estilo.tarjeta(new BorderLayout(0, 10));
+        JPanel panelTitulo = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        panelTitulo.setOpaque(false);
+        JLabel lblTitulo = Estilo.tituloTarjeta("Asistentes de la FIP seleccionada");
+        lblTitulo.setBorder(new EmptyBorder(0, 0, 0, 10));
+        panelTitulo.add(lblTitulo);
+        lblEstadoFip = new JLabel("Selecciona una FIP");
+        lblEstadoFip.setFont(Estilo.ETIQUETA);
+        lblEstadoFip.setForeground(Estilo.PRIMARIO_OSCURO);
+        lblEstadoFip.setOpaque(true);
+        lblEstadoFip.setBackground(Estilo.SELECCION);
+        lblEstadoFip.setBorder(new EmptyBorder(5, 10, 5, 10));
+        panelTitulo.add(lblEstadoFip);
+        panelAsistentes.add(panelTitulo, BorderLayout.NORTH);
+
+        tabAsistentesFip = Estilo.tablaQueLlena();
+        Estilo.estilizarTabla(tabAsistentesFip);
+        tabAsistentesFip.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        panelAsistentes.add(Estilo.scrollTabla(tabAsistentesFip), BorderLayout.CENTER);
+
+        btnGuardarCalificacionesFip = Estilo.botonPrimario("Guardar calificaciones");
+        btnGuardarCalificacionesFip.setEnabled(false);
+        panelAsistentes.add(Estilo.barraAcciones(btnGuardarCalificacionesFip), BorderLayout.SOUTH);
+
+        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, panelMisFips, panelAsistentes);
+        splitPane.setResizeWeight(0.4);
+        splitPane.setBorder(null);
+        splitPane.setDividerSize(10);
+        splitPane.setOpaque(false);
+        panel.add(splitPane, BorderLayout.CENTER);
+        return panel;
+    }
+
+    /**
+     * Un formador externo solo es responsable de FIP: se queda únicamente con esa pestaña (HU 37150)
+     */
+    public void mostrarSoloFip() {
+        for (int i = tabs.getTabCount() - 1; i >= 0; i--) {
+            if (tabs.getComponentAt(i) != panelFip)
+                tabs.removeTabAt(i);
+        }
+    }
+
     private static JPanel panelPestana() {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setBackground(Estilo.FONDO);
@@ -442,5 +509,25 @@ public class ProfesorView {
 
     public JButton getBtnCerrarActaMicrocredencial() {
         return btnCerrarActaMicrocredencial;
+    }
+
+    public JTabbedPane getTabs() {
+        return tabs;
+    }
+
+    public JTable getTabFips() {
+        return tabFips;
+    }
+
+    public JLabel getLblEstadoFip() {
+        return lblEstadoFip;
+    }
+
+    public JTable getTabAsistentesFip() {
+        return tabAsistentesFip;
+    }
+
+    public JButton getBtnGuardarCalificacionesFip() {
+        return btnGuardarCalificacionesFip;
     }
 }

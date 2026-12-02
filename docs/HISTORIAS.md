@@ -25,6 +25,12 @@ Las consultas SQL de referencia de cada historia están en [DATABASE.md](DATABAS
 | 36459 | Profesor | Calificar a los alumnos inscritos en la microcredencial que imparto y cerrar el acta para registrar formalmente sus calificaciones. | Nicolás Pérez Fernández | `ProfesorController` (pestaña "Microcredenciales"), `MainController` (cierre automático al arrancar) → `ActaMicrocredencialModel` → `ActaMicrocredencialRepository` | `ActaMicrocredencialModelTest` (y `ProfesorActaMicrocredencialViewTest`, que no se ejecuta en `mvn test`) |
 | 35994 | Secretario | Revisar las propuestas de microcredenciales para aprobarlas o rechazarlas. | Alejandro El Harchi Argüelles | `RevisionMicrocredencialController` (pestaña de `SecretarioController`) → `RevisionMicrocredencialModel` → `RevisionMicrocredencialRepository` | `RevisionMicrocredencialModelTest` (y `RevisionMicrocredencialViewTest`, que no se ejecuta en `mvn test`) |
 
+## Sprint 3
+
+| HU | Rol | Historia | Responsable | Controlador → modelo | Tests |
+|---|---|---|---|---|---|
+| 37150 | Profesor | Como profesor responsable de una FIP (interno o externo) quiero calificar a los asistentes como 'APTO' o 'NO APTO' para registrar si han superado la formación. | Nicolás Pérez Fernández | `ProfesorController` (pestaña "FIP") → `ActaFipModel` → `ActaFipRepository`, `InscripcionFipRepository` | `ActaFipModelTest`, `ActaFipRepositoryTest`, `ProfesorCalificacionFipViewTest` |
+
 ## Notas
 
 - **35243:** el profesor rellena un formulario con los datos de la propuesta (curso) para los grados en los que imparte docencia. Las propuestas podrán incluirse en cursos posteriores del grado o grados a los que se adscriben; su revisión queda para un sprint futuro.
@@ -45,4 +51,5 @@ Las consultas SQL de referencia de cada historia están en [DATABASE.md](DATABAS
   - **Cierre automático:** al arrancar y al recargar la BD, `MainController` llama a `ActaMicrocredencialModel.cerrarActasVencidas` después del lote de baja demanda. Cierra las actas que llevan más de 15 días (plazo aprobado por el cliente) desde el fin, con fecha fin + 15 días (`cierreAutomatico = 1`).
   - **La BD lo garantiza:** `ck_microcredencial_cierreActa` (cierre entre el fin y el fin + 15 días) y `ck_microcredencial_cierreAutomatico` (el del sistema, en fin + 15 días).
   - **Alumno:** solo ve la nota en "Mis matriculaciones" con el acta cerrada (`NP` si no tiene).
-- **Tests de vista:** los de `src/test/java/view` abren ventanas, así que `pom.xml` no los incluye en `mvn test` ni en el CI. Se ejecutan a mano con `mvn test -Dtest=EstudianteNavegacionTest,SolicitudMatriculaViewTest,SolicitudMicrocredencialViewTest,RevisionMicrocredencialViewTest,ProfesorActaMicrocredencialViewTest`.
+- **Tests de vista:** los de `src/test/java/view` abren ventanas, así que `pom.xml` no los incluye en `mvn test` ni en el CI. Se ejecutan a mano con `mvn test -Dtest=EstudianteNavegacionTest,SolicitudMatriculaViewTest,SolicitudMicrocredencialViewTest,RevisionMicrocredencialViewTest,ProfesorActaMicrocredencialViewTest,ProfesorCalificacionFipViewTest`.
+- **37150:** el formador externo entra por el login de profesor y solo ve la pestaña "FIP". Se califica desde el fin de la FIP hasta 15 días después con el acta abierta (supuesto, igual que el acta de microcredenciales); el cierre del acta de la FIP queda para otra historia.
