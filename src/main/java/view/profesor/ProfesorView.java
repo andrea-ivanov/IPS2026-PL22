@@ -55,6 +55,9 @@ public class ProfesorView {
     private JLabel lblEstadoFip;
     private JTable tabAsistentesFip;
     private JButton btnGuardarCalificacionesFip;
+    // Pestaña de las FIP en las que el profesor es asistente (HU 37151)
+    private JTable tabMisFormaciones;
+    private JLabel lblEstadoMisFormaciones;
 
     public ProfesorView() {
         initialize();
@@ -83,6 +86,7 @@ public class ProfesorView {
         tabs.addTab("  Microcredenciales  ", createMicrocredencialesPanel());
         panelFip = createFipPanel();
         tabs.addTab("  FIP  ", panelFip);
+        tabs.addTab("  Mis formaciones  ", createMisFormacionesPanel());
         contenido.add(tabs, BorderLayout.CENTER);
     }
 
@@ -357,8 +361,38 @@ public class ProfesorView {
         return panel;
     }
 
+    /** Pestaña de la HU 37151: FIP en las que el profesor está inscrito como asistente, con su resultado (solo lectura) */
+    private JPanel createMisFormacionesPanel() {
+        JPanel panel = panelPestana();
+
+        JPanel panelMisFormaciones = Estilo.tarjeta(new BorderLayout(0, 10));
+        JPanel panelTitulo = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        panelTitulo.setOpaque(false);
+        JLabel lblTitulo = Estilo.tituloTarjeta("FIP en las que estoy inscrito");
+        lblTitulo.setBorder(new EmptyBorder(0, 0, 0, 10));
+        panelTitulo.add(lblTitulo);
+        lblEstadoMisFormaciones = new JLabel(" ");
+        lblEstadoMisFormaciones.setFont(Estilo.ETIQUETA);
+        lblEstadoMisFormaciones.setForeground(Estilo.PRIMARIO_OSCURO);
+        lblEstadoMisFormaciones.setOpaque(true);
+        lblEstadoMisFormaciones.setBackground(Estilo.SELECCION);
+        lblEstadoMisFormaciones.setBorder(new EmptyBorder(5, 10, 5, 10));
+        panelTitulo.add(lblEstadoMisFormaciones);
+        panelMisFormaciones.add(panelTitulo, BorderLayout.NORTH);
+
+        tabMisFormaciones = Estilo.tablaQueLlena();
+        Estilo.estilizarTabla(tabMisFormaciones);
+        tabMisFormaciones.setDefaultEditor(Object.class, null);
+        tabMisFormaciones.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        panelMisFormaciones.add(Estilo.scrollTabla(tabMisFormaciones), BorderLayout.CENTER);
+
+        panel.add(panelMisFormaciones, BorderLayout.CENTER);
+        return panel;
+    }
+
     /**
-     * Un formador externo solo es responsable de FIP: se queda únicamente con esa pestaña (HU 37150)
+     * Un formador externo solo es responsable de FIP: se queda únicamente con esa pestaña (HU 37150). Tampoco ve
+     * "Mis formaciones" porque no puede ser asistente (HU 37151)
      */
     public void mostrarSoloFip() {
         for (int i = tabs.getTabCount() - 1; i >= 0; i--) {
@@ -529,5 +563,13 @@ public class ProfesorView {
 
     public JButton getBtnGuardarCalificacionesFip() {
         return btnGuardarCalificacionesFip;
+    }
+
+    public JTable getTabMisFormaciones() {
+        return tabMisFormaciones;
+    }
+
+    public JLabel getLblEstadoMisFormaciones() {
+        return lblEstadoMisFormaciones;
     }
 }
