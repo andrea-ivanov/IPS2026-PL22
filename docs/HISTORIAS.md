@@ -30,6 +30,7 @@ Las consultas SQL de referencia de cada historia están en [DATABASE.md](DATABAS
 | HU | Rol | Historia | Responsable | Controlador → modelo | Tests |
 |---|---|---|---|---|---|
 | 37150 | Profesor | Como profesor responsable de una FIP (interno o externo) quiero calificar a los asistentes como 'APTO' o 'NO APTO' para registrar si han superado la formación. | Nicolás Pérez Fernández | `ProfesorController` (pestaña "FIP") → `ActaFipModel` → `ActaFipRepository`, `InscripcionFipRepository` | `ActaFipModelTest`, `ActaFipRepositoryTest`, `ProfesorCalificacionFipViewTest` |
+| 37151 | Profesor | Como profesor inscrito como asistente en una FIP quiero consultar mis FIP para hacer seguimiento de mi formación. | Nicolás Pérez Fernández | `ProfesorController` (pestaña "Mis formaciones") → `InscripcionFIPModel` → `InscripcionFipRepository` | `FipsProfesorAsistenteTest`, `InscripcionFipRepositoryTest`, `ProfesorMisFormacionesViewTest` |
 
 ## Notas
 
@@ -51,5 +52,6 @@ Las consultas SQL de referencia de cada historia están en [DATABASE.md](DATABAS
   - **Cierre automático:** al arrancar y al recargar la BD, `MainController` llama a `ActaMicrocredencialModel.cerrarActasVencidas` después del lote de baja demanda. Cierra las actas que llevan más de 15 días (plazo aprobado por el cliente) desde el fin, con fecha fin + 15 días (`cierreAutomatico = 1`).
   - **La BD lo garantiza:** `ck_microcredencial_cierreActa` (cierre entre el fin y el fin + 15 días) y `ck_microcredencial_cierreAutomatico` (el del sistema, en fin + 15 días).
   - **Alumno:** solo ve la nota en "Mis matriculaciones" con el acta cerrada (`NP` si no tiene).
-- **Tests de vista:** los de `src/test/java/view` abren ventanas, así que `pom.xml` no los incluye en `mvn test` ni en el CI. Se ejecutan a mano con `mvn test -Dtest=EstudianteNavegacionTest,SolicitudMatriculaViewTest,SolicitudMicrocredencialViewTest,RevisionMicrocredencialViewTest,ProfesorActaMicrocredencialViewTest,ProfesorCalificacionFipViewTest`.
+- **Tests de vista:** los de `src/test/java/view` abren ventanas, así que `pom.xml` no los incluye en `mvn test` ni en el CI. Se ejecutan a mano con `mvn test -Dtest=EstudianteNavegacionTest,SolicitudMatriculaViewTest,SolicitudMicrocredencialViewTest,RevisionMicrocredencialViewTest,ProfesorActaMicrocredencialViewTest,ProfesorCalificacionFipViewTest,ProfesorMisFormacionesViewTest`.
 - **37150:** el formador externo entra por el login de profesor y solo ve la pestaña "FIP". Se califica desde el fin de la FIP hasta 15 días después con el acta abierta (supuesto, igual que el acta de microcredenciales); el cierre del acta de la FIP queda para otra historia.
+- **37151:** respuestas del PO: el asistente ve su resultado solo cuando se cierra el acta (antes, `PENDIENTE` aunque ya esté calificado), se listan todas sus FIP (pasadas, en curso y futuras) y no se muestran más datos que código, nombre, fechas y resultado. La regla de ocultar el resultado está en `InscripcionFIPModel.getFipsProfesorAsistente`, no en el SQL. El formador externo no tiene la pestaña porque no puede ser asistente.
