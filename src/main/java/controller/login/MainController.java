@@ -26,6 +26,7 @@ import model.alumno.AlumnoModel;
 import model.fip.FormadorExternoModel;
 import model.profesor.ProfesorDTO;
 import model.acta.ActaModel;
+import model.fip.ActaFipModel;
 import model.gestionmatricula.GestionMatriculaModel;
 import model.grado.GradoModel;
 import model.microcredencial.ActaMicrocredencialModel;
@@ -92,6 +93,9 @@ public class MainController {
         // siguientes al fin de la impartición. Va después de la baja demanda, que cancela antes las inscripciones
         // sin pagar
         SwingUtil.exceptionWrapper(() -> new ActaMicrocredencialModel(db).cerrarActasVencidas(hoy));
+        // HU 37150 / HU 36967 / HU 37151: el sistema cierra automáticamente (cierreAutomatico = 1) las actas de FIP
+        // cuyo plazo de 15 días tras fechaFin ya ha vencido, haciendo visibles los resultados a los asistentes
+        SwingUtil.exceptionWrapper(() -> new ActaFipModel(db).cerrarActasVencidas(hoy));
     }
 
     private void actualizarIndicadorFecha() {

@@ -71,4 +71,17 @@ public class ActaFipRepository {
 		return update(conn, "UPDATE InscripcionFip SET resultado = ? WHERE inscripcionId = ? AND fipId = ?",
 				resultado, inscripcionId, fipId);
 	}
+
+	/**
+	 * Cierra (cierreAutomatico = 1) las actas de FIP abiertas (fechaCierreActa IS NULL) cuyo plazo de
+	 * calificación venció antes de fechaHoy (date(fechaFin, '+dias days') < fechaHoy), fijando fechaCierreActa
+	 * al último día del plazo (fechaFin + dias).
+	 * @return número de actas cerradas
+	 */
+	public int cerrarActasVencidas(Connection conn, String fechaHoy, int dias) throws SQLException {
+		return update(conn, "UPDATE Fip "
+				+ "SET fechaCierreActa = date(fechaFin, '+' || ? || ' days'), cierreAutomatico = 1 "
+				+ "WHERE fechaCierreActa IS NULL AND date(fechaFin, '+' || ? || ' days') < ?",
+				dias, dias, fechaHoy);
+	}
 }

@@ -110,6 +110,16 @@ public class ActaFipModel {
 		});
 	}
 
+	/**
+	 * Cierre automático (cierreAutomatico = 1): las actas de FIP abiertas cuyo plazo de calificación
+	 * (DIAS_CALIFICACION_FIP días tras fechaFin) venció antes de fechaHoy se cierran con fecha fin + 15 días.
+	 * Se ejecuta al arrancar, al recargar la BD y al cambiar la fecha del sistema.
+	 * @return el número de actas cerradas
+	 */
+	public int cerrarActasVencidas(String fechaHoy) {
+		return db.enTransaccion(conn -> repository.cerrarActasVencidas(conn, fechaHoy, DIAS_CALIFICACION_FIP));
+	}
+
 	// =========================================================================
 	// Reglas
 	// =========================================================================
