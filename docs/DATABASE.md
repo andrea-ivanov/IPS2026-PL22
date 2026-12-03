@@ -533,6 +533,13 @@ stateDiagram-v2
 - Una calificación no vuelve a `PENDIENTE`. Las calificaciones se guardan todas o ninguna, en una transacción que vuelve a leer la FIP para no calificar un acta que se acabe de cerrar.
 - El cierre del acta de la FIP (`fechaCierreActa`, `cierreAutomatico`) no forma parte de esta historia. El alumno ve `PENDIENTE` en "Mis matriculaciones" hasta que el acta se cierra.
 
+### 5.10 Consulta de las FIP del profesor asistente (HU 37151)
+
+- El profesor ve en la pestaña "Mis formaciones" todas las FIP en las que está inscrito (`InscripcionFip.profesorId`): pasadas, en curso y futuras, de la que empieza más tarde a la que empezó antes. Columnas: código, nombre, inicio, fin y resultado.
+- Solo ve su resultado con el acta cerrada (`Fip.fechaCierreActa` no nula). Con el acta abierta ve `PENDIENTE` aunque el responsable ya le haya calificado, porque todavía lo puede cambiar.
+- La consulta devuelve el resultado real y la regla la aplica `InscripcionFIPModel.getFipsProfesorAsistente` (con `ActaFipModel.actaAbierta`). La HU del alumno (36967) aplica la misma regla en el SQL (`findFipsByAlumno`).
+- Un formador externo no puede ser asistente: no tiene esta pestaña.
+
 ---
 
 ## 6. Reglas de negocio
@@ -1123,6 +1130,17 @@ ORDER BY f.fechaFin DESC, f.fipId DESC;
 UPDATE InscripcionFip SET resultado = 'NO_APTO' WHERE inscripcionId = 'IF00013' AND fipId = 'FIP004';
 ```
 
+### HU 37151 — FIP en las que el profesor es asistente
+
+```sql
+-- Resultado real: el modelo lo muestra como PENDIENTE mientras fechaCierreActa sea nula
+SELECT f.fipId, f.nombre, f.fechaInicio, f.fechaFin, f.fechaCierreActa, i.resultado
+FROM InscripcionFip i
+JOIN Fip f ON f.fipId = i.fipId
+WHERE i.profesorId = 'P001'
+ORDER BY f.fechaInicio DESC, f.fipId DESC;
+```
+
 ### HU 36411 — Métricas de los grados (revisor)
 
 ```sql
@@ -1276,6 +1294,7 @@ Los dobles grados comparten asignaturas con sus grados de origen. Hay 6 dictáme
 - **FIP004 "Metodologias Docentes Activas"** (P001) termina el 25 de noviembre de 2026: se puede calificar a sus asistentes hasta el 10 de diciembre (HU 37150). Tiene 3 asistentes pendientes, 1 APTO y 1 NO_APTO.
 - **FIP003 "Prevencion de Riesgos en Laboratorio"** (formador externo FE001) termina el 10 de diciembre: para calificarla hay que cambiar la fecha del sistema en el login a un día entre el 10 y el 25 de diciembre.
 - FIP001 y FIP002 tienen el acta cerrada (solo lectura).
+- **HU 37151 ("Mis formaciones"):** P001 está inscrito en FIP002 (acta cerrada, ve APTO), FIP003 (en curso, PENDIENTE) y FIP005 (futura, PENDIENTE). P002 está en FIP001 (APTO) y en FIP004, donde ya tiene NO_APTO pero ve PENDIENTE porque el acta sigue abierta.
 
 ### Pruebas automáticas
 

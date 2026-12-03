@@ -11,6 +11,7 @@ import org.apache.commons.dbutils.handlers.BeanHandler;
 import org.apache.commons.dbutils.handlers.ScalarHandler;
 
 import model.fip.FIPDTO;
+import model.fip.FipAsistenteDisplayDTO;
 import model.fip.InscritoFipDTO;
 import model.fip.MatriculaFipDisplayDTO;
 import util.Database;
@@ -69,6 +70,20 @@ public class InscripcionFipRepository {
 						+ "WHERE i.alumnoId = ? "
 						+ "ORDER BY f.fechaInicio DESC, f.fipId DESC",
 				alumnoId);
+	}
+
+	/**
+	 * FIP en las que el profesor está inscrito como asistente, de la que empieza más tarde a la que empezó antes
+	 * (HU 37151). Devuelve el resultado tal cual está en la BD: qué puede ver el asistente lo decide el modelo.
+	 */
+	public List<FipAsistenteDisplayDTO> findFipsByProfesorAsistente(String profesorId) {
+		return db.executeQueryPojo(FipAsistenteDisplayDTO.class,
+				"SELECT f.fipId, f.nombre, f.fechaInicio, f.fechaFin, f.fechaCierreActa, i.resultado "
+						+ "FROM InscripcionFip i "
+						+ "JOIN Fip f ON f.fipId = i.fipId "
+						+ "WHERE i.profesorId = ? "
+						+ "ORDER BY f.fechaInicio DESC, f.fipId DESC",
+				profesorId);
 	}
 
 	/** Si el alumno o el profesor ya está inscrito en la FIP */

@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 
 import model.contrato.ContratoAlumnoModel;
+import model.profesor.ProfesorDTO;
 import repository.AlumnoRepository;
 import repository.InscripcionFipRepository;
 import util.Database;
@@ -74,6 +75,30 @@ public class InscripcionFIPModel {
 			return new ArrayList<>();
 		}
 		return repositorio().findFipsByAlumno(alumnoId.trim());
+	}
+
+	/**
+	 * FIP en las que el profesor está inscrito como asistente (pasadas, en curso y futuras), de la que empieza más
+	 * tarde a la que empezó antes (HU 37151). El asistente solo ve su resultado cuando el acta está cerrada: mientras
+	 * está abierta ve PENDIENTE aunque el responsable ya le haya calificado, porque aún lo puede cambiar.
+	 * Un formador externo no puede ser asistente: no tiene FIP.
+	 * @throws ValidationException si falta el profesor
+	 */
+	public List<FipAsistenteDisplayDTO> getFipsProfesorAsistente(ProfesorDTO profesor) {
+		if (profesor == null || profesor.getProfesorId() == null || profesor.getProfesorId().trim().isEmpty()) {
+			throw new ValidationException("Falta el profesor");
+		}
+		if (profesor.isEsExterno()) {
+			// los ids de profesor y de formador externo pueden coincidir: no se busca con el id del formador
+			return new ArrayList<>();
+		}
+		List<FipAsistenteDisplayDTO> fips = repositorio().findFipsByProfesorAsistente(profesor.getProfesorId().trim());
+		for (FipAsistenteDisplayDTO fip : fips) {
+			if (ActaFipModel.actaAbierta(fip.getFechaCierreActa())) {
+				fip.setResultado(ActaFipModel.PENDIENTE);
+			}
+		}
+		return fips;
 	}
 
 	/**

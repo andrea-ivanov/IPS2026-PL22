@@ -14,6 +14,8 @@ import model.microcredencial.MicrocredencialModel;
 import model.anoacademico.AnoAcademicoModel;
 import model.fip.ActaFipModel;
 import model.fip.FipActaDisplayDTO;
+import model.fip.FipAsistenteDisplayDTO;
+import model.fip.InscripcionFIPModel;
 import model.fip.InscritoFipDTO;
 import model.profesor.ProfesorDTO;
 import model.profesor.ProfesorModel;
@@ -57,6 +59,7 @@ public class ProfesorController {
     private MicrocredencialModel microcredencialModel;
     private ActaMicrocredencialModel actaMicrocredencialModel;
     private ActaFipModel actaFipModel;
+    private InscripcionFIPModel inscripcionFipModel;
     private AnoAcademicoModel anoAcademicoModel;
     // profesor que ha entrado desde la pantalla de inicio
     private ProfesorDTO profesor;
@@ -86,6 +89,7 @@ public class ProfesorController {
         this.microcredencialModel = new MicrocredencialModel(db);
         this.actaMicrocredencialModel = new ActaMicrocredencialModel(db);
         this.actaFipModel = new ActaFipModel(db);
+        this.inscripcionFipModel = new InscripcionFIPModel(db);
         this.anoAcademicoModel = new AnoAcademicoModel(db);
         this.initView();
     }
@@ -137,6 +141,7 @@ public class ProfesorController {
             view.mostrarSoloFip();
         } else {
             SwingUtil.exceptionWrapper(() -> cargarAsignaciones());
+            SwingUtil.exceptionWrapper(() -> cargarMisFormaciones());
         }
         SwingUtil.exceptionWrapper(() -> cargarFips());
     }
@@ -687,6 +692,32 @@ public class ProfesorController {
                 return;
             }
         }
+    }
+
+    // =========================================================================
+    // HU 37151: FIP en las que el profesor es asistente
+    // =========================================================================
+
+    /**
+     * "Mis formaciones": todas las FIP en las que está inscrito, con el resultado que puede ver (PENDIENTE hasta que
+     * se cierra el acta; eso lo decide el modelo)
+     */
+    private void cargarMisFormaciones() {
+        List<FipAsistenteDisplayDTO> misFips = inscripcionFipModel.getFipsProfesorAsistente(profesor);
+        DefaultTableModel model = new DefaultTableModel(
+                new String[] { "Código", "Nombre", "Inicio", "Fin", "Resultado" }, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        for (FipAsistenteDisplayDTO f : misFips)
+            model.addRow(new Object[] { f.getFipId(), f.getNombre(), f.getFechaInicio(), f.getFechaFin(),
+                    resultadoTexto(f.getResultado()) });
+        view.getTabMisFormaciones().setModel(model);
+        SwingUtil.autoAdjustColumns(view.getTabMisFormaciones());
+        view.getLblEstadoMisFormaciones().setText(misFips.isEmpty() ? "No estás inscrito en ninguna FIP"
+                : "El resultado se publica cuando el responsable cierra el acta");
     }
 
     private static String resultadoTexto(String resultado) {
