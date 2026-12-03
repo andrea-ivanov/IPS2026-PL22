@@ -73,6 +73,18 @@ public class ActaFipRepository {
 	}
 
 	/**
+	 * Pasa a NO_APTO las inscripciones que siguen PENDIENTES en las actas de FIP abiertas cuyo plazo de
+	 * calificación venció antes de fechaHoy. Va antes que cerrarActasVencidas, que es la que fija fechaCierreActa.
+	 */
+	public int marcarPendientesComoNoAptoVencidas(Connection conn, String fechaHoy, int dias, String pendiente,
+			String noApto) throws SQLException {
+		return update(conn, "UPDATE InscripcionFip SET resultado = ? "
+				+ "WHERE resultado = ? AND fipId IN ("
+				+ "SELECT fipId FROM Fip WHERE fechaCierreActa IS NULL AND date(fechaFin, '+' || ? || ' days') < ?)",
+				noApto, pendiente, dias, fechaHoy);
+	}
+
+	/**
 	 * Cierra (cierreAutomatico = 1) las actas de FIP abiertas (fechaCierreActa IS NULL) cuyo plazo de
 	 * calificación venció antes de fechaHoy (date(fechaFin, '+dias days') < fechaHoy), fijando fechaCierreActa
 	 * al último día del plazo (fechaFin + dias).

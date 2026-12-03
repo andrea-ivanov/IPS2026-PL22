@@ -238,4 +238,25 @@ public class ActaFipModelTest {
 		assertFalse(ActaFipModel.puedeCalificar(model.getFipDelResponsable(P001, "FIP003"), "2026-10-26"));
 		assertEquals("2026-11-30", ActaFipModel.finPlazoCalificacion(fip001));
 	}
+
+	// //////////////////////////////////////////////
+	// Cierre automático
+	// //////////////////////////////////////////////
+
+	@Test
+	public void testCerrarActasVencidasPasaPendientesANoApto() {
+		// En el último día del plazo de FIP001/FIP004 (2026-11-30) todavía no vence ninguna
+		assertEquals(0, model.cerrarActasVencidas("2026-11-30"));
+		assertEquals("PENDIENTE", resultado("IF001"));
+
+		// El día siguiente (2026-12-01) vencen FIP001 y FIP004 (fin 2026-11-15 + 15 = 2026-11-30);
+		// FIP002 (fin 2026-11-20) sigue abierta
+		assertEquals(2, model.cerrarActasVencidas("2026-12-01"));
+		assertEquals("NO_APTO", resultado("IF001"));
+		assertEquals("NO_APTO", resultado("IF002"));
+		assertEquals("APTO", resultado("IF003"));
+		assertEquals("NO_APTO", resultado("IF006"));
+		assertEquals("PENDIENTE", resultado("IF004"));
+		assertEquals("2026-11-30", model.getFipDelResponsable(P001, "FIP001").getFechaCierreActa());
+	}
 }

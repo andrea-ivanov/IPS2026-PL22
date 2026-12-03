@@ -13,11 +13,15 @@ import util.exception.ValidationException;
 
 /**
  * Lógica de negocio de la calificación de los asistentes de una FIP (HU 37150).
- * - Solo el responsable de la FIP (profesor de plantilla o formador externo) ve a sus asistentes y los califica
- * - Cada asistente es APTO o NO_APTO; mientras no se califica sigue PENDIENTE y no se puede volver a PENDIENTE
- * - Se califica desde el fin de la FIP hasta DIAS_CALIFICACION_FIP días después, como el acta de una
- *   microcredencial, y siempre que el acta no esté cerrada (fechaCierreActa nula). Dentro del plazo se puede
- *   cambiar una calificación ya puesta
+ * - Solo el responsable de la FIP (profesor de plantilla o formador externo) ve
+ * a sus asistentes y los califica
+ * - Cada asistente es APTO o NO_APTO; mientras no se califica sigue PENDIENTE y
+ * no se puede volver a PENDIENTE
+ * - Se califica desde el fin de la FIP hasta DIAS_CALIFICACION_FIP días
+ * después, como el acta de una
+ * microcredencial, y siempre que el acta no esté cerrada (fechaCierreActa
+ * nula). Dentro del plazo se puede
+ * cambiar una calificación ya puesta
  */
 public class ActaFipModel {
 	public static final int DIAS_CALIFICACION_FIP = 15;
@@ -48,6 +52,7 @@ public class ActaFipModel {
 
 	/**
 	 * La FIP, si es de ese responsable.
+	 * 
 	 * @throws ValidationException si no existe o es de otro responsable
 	 */
 	public FipActaDisplayDTO getFipDelResponsable(ProfesorDTO responsable, String fipId) {
@@ -62,6 +67,7 @@ public class ActaFipModel {
 
 	/**
 	 * Asistentes de la FIP con su resultado, por fecha de inscripción.
+	 * 
 	 * @throws ValidationException si la FIP no es de ese responsable
 	 */
 	public List<InscritoFipDTO> getAsistentes(ProfesorDTO responsable, String fipId) {
@@ -74,11 +80,16 @@ public class ActaFipModel {
 	// =========================================================================
 
 	/**
-	 * Guarda las calificaciones (clave: inscripcionId, valor: APTO o NO_APTO). Se validan todas antes de guardar y
-	 * se guardan en una única transacción: o todas o ninguna. La FIP se vuelve a leer dentro de la transacción para
+	 * Guarda las calificaciones (clave: inscripcionId, valor: APTO o NO_APTO). Se
+	 * validan todas antes de guardar y
+	 * se guardan en una única transacción: o todas o ninguna. La FIP se vuelve a
+	 * leer dentro de la transacción para
 	 * no calificar un acta que se haya cerrado mientras tanto.
-	 * @throws ValidationException si no hay nada que guardar, la FIP no es del responsable, está fuera de plazo o
-	 *         con el acta cerrada, alguna calificación no es válida o alguna inscripción no es de la FIP
+	 * 
+	 * @throws ValidationException si no hay nada que guardar, la FIP no es del
+	 *                             responsable, está fuera de plazo o
+	 *                             con el acta cerrada, alguna calificación no es
+	 *                             válida o alguna inscripción no es de la FIP
 	 */
 	public void calificar(ProfesorDTO responsable, String fipId, Map<String, String> calificaciones, String fechaHoy) {
 		comprobarResponsable(responsable);
@@ -86,7 +97,8 @@ public class ActaFipModel {
 			throw new ValidationException("No hay ninguna calificación que guardar");
 		}
 		for (Map.Entry<String, String> c : calificaciones.entrySet()) {
-			// Set.of lanza NullPointerException con contains(null): el nulo se comprueba antes
+			// Set.of lanza NullPointerException con contains(null): el nulo se comprueba
+			// antes
 			if (c.getValue() == null || !CALIFICACIONES.contains(c.getValue())) {
 				throw new ValidationException("La calificación de la inscripción " + c.getKey()
 						+ " debe ser APTO o NO APTO");
@@ -102,7 +114,8 @@ public class ActaFipModel {
 			comprobarPlazo(fip, fechaHoy);
 			for (Map.Entry<String, String> c : calificaciones.entrySet()) {
 				if (repository.actualizarResultado(conn, fipId, c.getKey(), c.getValue()) == 0) {
-					// se lanza dentro de la transacción para deshacer las calificaciones ya guardadas
+					// se lanza dentro de la transacción para deshacer las calificaciones ya
+					// guardadas
 					throw new ValidationException("La inscripción " + c.getKey() + " no es de la FIP " + fipId);
 				}
 			}
@@ -111,13 +124,20 @@ public class ActaFipModel {
 	}
 
 	/**
-	 * Cierre automático (cierreAutomatico = 1): las actas de FIP abiertas cuyo plazo de calificación
-	 * (DIAS_CALIFICACION_FIP días tras fechaFin) venció antes de fechaHoy se cierran con fecha fin + 15 días.
+	 * Cierre automático (cierreAutomatico = 1): las actas de FIP abiertas cuyo
+	 * plazo de calificación
+	 * (DIAS_CALIFICACION_FIP días tras fechaFin) venció antes de fechaHoy se
+	 * cierran con fecha fin + 15 días,
+	 * pasando las inscripciones que seguían PENDIENTES a NO_APTO.
 	 * Se ejecuta al arrancar, al recargar la BD y al cambiar la fecha del sistema.
+	 * 
 	 * @return el número de actas cerradas
 	 */
 	public int cerrarActasVencidas(String fechaHoy) {
-		return db.enTransaccion(conn -> repository.cerrarActasVencidas(conn, fechaHoy, DIAS_CALIFICACION_FIP));
+		return db.enTransaccion(conn -> {
+			repository.marcarPendientesComoNoAptoVencidas(conn, fechaHoy, DIAS_CALIFICACION_FIP, PENDIENTE, NO_APTO);
+			return repository.cerrarActasVencidas(conn, fechaHoy, DIAS_CALIFICACION_FIP);
+		});
 	}
 
 	// =========================================================================
@@ -129,12 +149,18 @@ public class ActaFipModel {
 		return actaAbierta(fip.getFechaCierreActa());
 	}
 
-	/** Igual que la anterior a partir de la fecha de cierre; la usa también la consulta del asistente (HU 37151) */
+	/**
+	 * Igual que la anterior a partir de la fecha de cierre; la usa también la
+	 * consulta del asistente (HU 37151)
+	 */
 	public static boolean actaAbierta(String fechaCierreActa) {
 		return fechaCierreActa == null;
 	}
 
-	/** Con el acta abierta, desde el fin de la FIP hasta el último día del plazo (ambos incluidos) */
+	/**
+	 * Con el acta abierta, desde el fin de la FIP hasta el último día del plazo
+	 * (ambos incluidos)
+	 */
 	public static boolean puedeCalificar(FipActaDisplayDTO fip, String fechaHoy) {
 		return actaAbierta(fip) && fechaHoy.compareTo(fip.getFechaFin()) >= 0
 				&& fechaHoy.compareTo(finPlazoCalificacion(fip)) <= 0;
