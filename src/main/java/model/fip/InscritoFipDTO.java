@@ -1,9 +1,7 @@
 package model.fip;
 
 /**
- * Un asistente inscrito en una FIP, para la tabla de inscritos de Secretaría (HU 37046).
- * Los nombres de los atributos coinciden con los alias de la query para que DbUtils los mapee.
- * Sin Lombok a propósito: getters y setters escritos a mano.
+ * Asistente inscrito en una FIP (sus atributos coinciden con los alias SQL para DbUtils).
  */
 public class InscritoFipDTO {
 	private String inscripcionId;

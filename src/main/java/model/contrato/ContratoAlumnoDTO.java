@@ -1,10 +1,7 @@
 package model.contrato;
 
 /**
- * Un contrato de un alumno, para el historial que ve el secretario (HU 37045)
- * y el expediente del estudiante (HU 36967).
- * Los nombres de los atributos coinciden con los alias de la query para que DbUtils los mapee.
- * Sin Lombok a propósito: getters y setters escritos a mano.
+ * Contrato de un alumno (sus atributos coinciden con los alias SQL para DbUtils).
  */
 public class ContratoAlumnoDTO {
 	private String contratoId;

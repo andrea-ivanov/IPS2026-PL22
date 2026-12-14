@@ -36,18 +36,15 @@ public class AlumnoModel {
 		if (clean.contains(" - ")) {
 			clean = clean.split(" - ")[0].trim();
 		}
-		// 1. Coincidencia directa
 		if (repository.existeAlumnoId(clean)) {
 			return clean;
 		}
-		// 2. Si empieza por UO / uo, probar con AL
 		if (clean.toUpperCase().startsWith("UO")) {
 			String alt = "AL" + clean.substring(2);
 			if (repository.existeAlumnoId(alt)) {
 				return alt;
 			}
 		}
-		// 3. Si empieza por AL / al, probar con UO
 		if (clean.toUpperCase().startsWith("AL")) {
 			String alt = "UO" + clean.substring(2);
 			if (repository.existeAlumnoId(alt)) {

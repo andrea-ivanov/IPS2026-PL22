@@ -3,9 +3,8 @@ package model.asignaciondocente;
 import lombok.*;
 
 /**
- * Un grupo que imparte un profesor, con su rol en la asignatura (HU 35239).
- * grado: todos los grados de la asignatura separados por comas.
- * Los nombres de los atributos coinciden con los alias de la query para que DbUtils los mapee.
+ * Grupo que imparte un profesor con su rol en la asignatura (grados separados por comas).
+ * Los nombres de los atributos coinciden con los alias de la query para DbUtils.
  */
 @Getter @Setter
 public class AsignacionDocenteDisplayDTO {

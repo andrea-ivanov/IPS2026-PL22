@@ -1,10 +1,7 @@
 package model.gestionmatricula;
 
 /**
- * Grupo de un curso con sus plazas ocupadas en un año académico y si está asignado
- * a una matrícula concreta (HU 35229, asignación de grupos por el secretario).
- *
- * Sin Lombok a propósito: el compilador de VS Code/Eclipse generaba clases corruptas.
+ * Grupo de un curso con sus plazas ocupadas en un año académico y si está asignado a una matrícula.
  */
 public class GrupoPlazasDTO {
 	private String grupoCodigo;

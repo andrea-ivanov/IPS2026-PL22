@@ -3,9 +3,8 @@ package model.acta;
 import lombok.*;
 
 /**
- * La nota de un alumno en un acta, tal como la ve y edita el profesor (HU 35239).
- * nota es texto para la tabla: vacia si todavia no esta calificado y NP si es no presentado.
- * Los nombres de los atributos coinciden con los alias de la query para que DbUtils los mapee.
+ * Nota de un alumno en un acta (texto para la tabla: vacía si no está calificado, NP si no presentado).
+ * Los nombres de los atributos coinciden con los alias de la query para DbUtils.
  */
 @Getter @Setter
 public class CalificacionActaDisplayDTO {

@@ -12,11 +12,11 @@ import lombok.*;
 @Builder
 @ToString
 public class GradoDisplayDTO {
-	private String id;       // Código
-	private String nombre;   // Nombre
-	private String facultad; // Facultad
-	private String rama;     // Rama de conocimiento
-	private String estado;   // Estado (VIGENTE, EN_EXTINCION, etc.)
+	private String id;
+	private String nombre;
+	private String facultad;
+	private String rama;
+	private String estado;
 
 	public GradoDisplayDTO() {
 		super();

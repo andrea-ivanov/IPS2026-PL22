@@ -69,10 +69,6 @@ public class MatriculaRepository {
 		return 0;
 	}
 
-	// =========================================================================
-	// Consultas del alumno
-	// =========================================================================
-
 	/** Matrículas del alumno con el nombre del grado */
 	public List<MatriculacionDisplayDTO> findMatriculasAlumno(String alumnoId) {
 		String sql = "SELECT m.matriculaId AS id, "
@@ -97,7 +93,7 @@ public class MatriculaRepository {
 
 	/**
 	 * Asignaturas matriculadas por el alumno (una fila por MatriculaCurso) con el número de vez que se matricula
-	 * de cada una (consulta de referencia de la HU 35232). Opcionalmente solo las del grado indicado.
+	 * de cada una. Opcionalmente solo las del grado indicado.
 	 */
 	public List<MatriculacionDisplayDTO> findCursosMatriculados(String alumnoId, String gradoId) {
 		String sql = "SELECT m.matriculaId AS id, "
@@ -183,10 +179,6 @@ public class MatriculaRepository {
 		return db.executeQueryPojo(CalificacionDisplayDTO.class, sql + orden, alumnoId);
 	}
 
-	// =========================================================================
-	// Comprobaciones de la solicitud de matrícula (HU 35235)
-	// =========================================================================
-
 	/** Si el alumno tiene una matrícula no cancelada en el grado y año indicados */
 	public boolean existeMatriculaNoCancelada(String alumnoId, String gradoId, String anioAcademicoId) {
 		return contar("SELECT COUNT(*) FROM Matricula "
@@ -221,10 +213,6 @@ public class MatriculaRepository {
 				alumnoId);
 	}
 
-	// =========================================================================
-	// Oferta de grados y cursos (HU 35235)
-	// =========================================================================
-
 	/** Grados VIGENTE o PENDIENTE_RENOVACION, por nombre */
 	public List<GradoDisplayDTO> findGradosOfertados() {
 		String sql = "SELECT gradoId AS id, nombre, facultad, ramaConocimiento AS rama, estado "
@@ -243,10 +231,6 @@ public class MatriculaRepository {
 				+ "ORDER BY gc.anio ASC, c.nombre ASC";
 		return db.executeQueryPojo(OfertaCursoDTO.class, sql, gradoId);
 	}
-
-	// =========================================================================
-	// Registro de la solicitud (dentro de la transacción del modelo)
-	// =========================================================================
 
 	/** Número de la siguiente matrícula: 2101 si la última es M02100 (1 si no hay ninguna) */
 	public int siguienteNumeroMatricula(Connection conn) throws SQLException {
@@ -272,10 +256,6 @@ public class MatriculaRepository {
 				matriculaId, gradoId, cursoId, estado, importe, metodoPago, fechaPago, pagoValidado);
 	}
 
-	// =========================================================================
-	// Alumnos de un curso (AdminOfertaView)
-	// =========================================================================
-
 	/** Alumnos matriculados en el curso, opcionalmente solo en el año académico indicado */
 	public List<MatriculacionDisplayDTO> findAlumnosCurso(String cursoId, String anioAcademicoId) {
 		String sql = "SELECT a.alumnoId AS id, " +
@@ -294,10 +274,6 @@ public class MatriculaRepository {
 		}
 		return db.executeQueryPojo(MatriculacionDisplayDTO.class, sql + orden, cursoId);
 	}
-
-	// =========================================================================
-	// Secretaría: consulta de matriculaciones (HU 35226)
-	// =========================================================================
 
 	/** Todos los cursos matriculados, del año académico más reciente al más antiguo */
 	public List<MatriculaSecretariaDTO> findMatriculasSecretaria() {
@@ -420,10 +396,6 @@ public class MatriculaRepository {
 		}
 		return valores;
 	}
-
-	// =========================================================================
-	// Secretaría: ciclo de vida (HU 35229), dentro de la transacción del modelo
-	// =========================================================================
 
 	/** El curso SOLICITADO pasa a PAGADA con el pago validado */
 	public void validarPagoCurso(Connection conn, String matriculaId, String cursoId, String metodoPago,

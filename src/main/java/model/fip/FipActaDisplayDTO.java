@@ -4,9 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Una FIP tal y como la ve su responsable para calificar a los asistentes (HU 37150).
- * Los nombres de los atributos coinciden con las columnas y alias de la query para que DbUtils los mapee.
- * fechaCierreActa nula: el acta sigue abierta.
+ * Datos de una FIP para calificar a sus asistentes (fechaCierreActa nula indica acta abierta).
+ * Los nombres de los atributos coinciden con los alias de la query para DbUtils.
  */
 @Getter @Setter
 public class FipActaDisplayDTO {

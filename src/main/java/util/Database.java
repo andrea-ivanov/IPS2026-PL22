@@ -28,10 +28,8 @@ public class Database extends DbUtil {
 	private static boolean databaseCreated = false;
 
 	/**
-	 * Crea una instancia, leyendo los parametros de driver y url de application.properties.
-	 * Tolera ejecuciones desde el directorio raíz del repositorio (IPS) o del subproyecto (IPS2026-PL22),
-	 * así como desde empaquetado JAR mediante el ClassLoader.
-	 * Si la base de datos SQLite no tiene tablas (archivo vacío/nuevo), la inicializa automáticamente.
+	 * Lee driver y url de application.properties e inicializa la base de datos SQLite
+	 * si todavía no contiene las tablas del esquema.
 	 */
 	public Database() {
 		this(null);
@@ -45,13 +43,11 @@ public class Database extends DbUtil {
 		Properties prop = new Properties();
 		InputStream in = null;
 
-		// 1. Intentar cargar desde classpath (funciona siempre que esté en target/classes o src/main/resources)
 		in = getClass().getClassLoader().getResourceAsStream("application.properties");
 		if (in == null) {
 			in = Database.class.getResourceAsStream("/application.properties");
 		}
 
-		// 2. Si no se encuentra en classpath, buscar por rutas relativas en disco
 		if (in == null) {
 			String[] posiblesRutas = new String[] {
 				APP_PROPERTIES,
@@ -80,9 +76,7 @@ public class Database extends DbUtil {
 		driver = prop.getProperty("datasource.driver", "org.sqlite.JDBC");
 		url = prop.getProperty("datasource.url", "jdbc:sqlite:DemoDB.db");
 
-		// 3. Si la URL apunta a una base de datos local SQLite relativa, resolver si reside en subcarpeta
 		if (url != null && url.startsWith("jdbc:sqlite:")) {
-			// Separar la ruta del archivo de los query params (?foreign_keys=true, etc.)
 			String afterPrefix = url.substring("jdbc:sqlite:".length());
 			String queryParams = "";
 			int qIdx = afterPrefix.indexOf('?');
@@ -91,7 +85,6 @@ public class Database extends DbUtil {
 				afterPrefix = afterPrefix.substring(0, qIdx);
 			}
 
-			// Solo resolver rutas relativas simples (sin / ni \)
 			if (!afterPrefix.contains("/") && !afterPrefix.contains("\\")) {
 				File dbDirecto = new File(afterPrefix);
 				File dbSubdir = new File("IPS2026-PL22", afterPrefix);
@@ -110,10 +103,7 @@ public class Database extends DbUtil {
 		}
 		DbUtils.loadDriver(driver);
 
-		// 4. Si la BD no tiene las tablas del esquema, inicializarla automáticamente.
-		//    IMPORTANTE: la comprobación de lectura debe cerrarse ANTES de llamar a
-		//    createDatabase/loadDatabase, que abren conexiones de escritura propias.
-		//    SQLite solo admite un writer a la vez → SQLITE_BUSY si se anidan conexiones.
+		// La lectura de comprobación debe cerrarse antes de abrir conexiones de escritura (SQLite solo admite un writer a la vez, si no produce SQLITE_BUSY).
 		checkAndInitDatabase();
 	}
 

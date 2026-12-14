@@ -13,8 +13,7 @@ import model.contrato.ContratoAlumnoDTO;
 import util.Database;
 
 /**
- * Acceso a datos de los contratos de los alumnos (HU 37045 y requisito de contrato de la HU 37046):
- * solo SQL y mapeo a DTO. Las reglas de negocio están en ContratoAlumnoModel.
+ * Acceso a datos de los contratos de los alumnos.
  */
 public class ContratoAlumnoRepository {
 	private final Database db;

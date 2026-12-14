@@ -38,10 +38,6 @@ public class GrupoRepository {
 		this.db = db;
 	}
 
-	// =========================================================================
-	// Consulta de grupos (HU 35226)
-	// =========================================================================
-
 	/** Todos los grupos con los grados de su curso, sus profesores y las plazas ocupadas en el año indicado */
 	public List<GrupoConsultaDTO> findGruposConsulta(String anioAcademicoId) {
 		return db.executeQueryPojo(GrupoConsultaDTO.class,
@@ -110,10 +106,6 @@ public class GrupoRepository {
 		}
 		return valores;
 	}
-
-	// =========================================================================
-	// Grupos de un curso matriculado (HU 35229)
-	// =========================================================================
 
 	/** Grupos del curso con las plazas ocupadas en el año académico de la matrícula y si la matrícula está en él */
 	public List<GrupoPlazasDTO> findGruposMatricula(String matriculaId, String cursoId) {

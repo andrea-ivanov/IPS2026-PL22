@@ -17,8 +17,8 @@ import util.exception.ValidationException;
 import view.secretario.ContratosAlumnoPanel;
 
 /**
- * Controlador de la pestaña «Contratos de alumnos» de Secretaría (HU 37045):
- * historial de contratos del alumno elegido y alta de contratos nuevos.
+ * Controlador de la pestaña de contratos de alumnos de Secretaría:
+ * consulta del historial de contratos y alta de nuevos contratos.
  */
 public class ContratosAlumnoController {
 	private final ContratosAlumnoPanel panel;
@@ -37,7 +37,6 @@ public class ContratosAlumnoController {
 		SwingUtil.exceptionWrapper(this::cargarAlumnos);
 	}
 
-	/** Mismo desplegable buscable que el de la pantalla de inicio: «UO0001 - Nombre Apellidos» (el id real lo da resolverAlumnoId) */
 	private void cargarAlumnos() {
 		panel.getCbAlumno().setModel(SwingUtil.getComboModelFromList(alumnoModel.getListaAlumnos()));
 		ComboBuscable.hacerBuscable(panel.getCbAlumno());
@@ -72,7 +71,6 @@ public class ContratosAlumnoController {
 		cargarHistorial();
 	}
 
-	/** Vigente, terminado o futuro respecto a hoy (solo informativo) */
 	private static String situacion(ContratoAlumnoDTO c, LocalDate hoy) {
 		if (hoy.isBefore(LocalDate.parse(c.getFechaInicio()))) {
 			return "Futuro";

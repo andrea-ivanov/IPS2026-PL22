@@ -10,12 +10,12 @@ import util.Database;
 import util.exception.ValidationException;
 
 /**
- * Lógica de negocio de las actas y las notas (HU 35239).
- * - Solo el COORDINADOR de la asignatura pone notas y cierra el acta; el DOCENTE solo las consulta
- * - Solo se califica en actas ABIERTAS; una vez cerrada, las notas son de solo lectura
- * - La nota es un número entre 0 y 10, NP (no presentado, calificación sin nota) o vacía (sin calificar)
+ * Lógica de negocio de las actas y las notas.
+ * - Solo el COORDINADOR de la asignatura pone notas y cierra el acta; el DOCENTE solo las consulta.
+ * - Solo se califica en actas ABIERTAS; una vez cerrada, las notas son de solo lectura.
+ * - La nota es un número entre 0 y 10, NP (no presentado, calificación sin nota) o vacía (sin calificar).
  * - Las actas abiertas cuya convocatoria ha terminado las cierra el sistema (cierreAutomatico = 1),
- *   y cada una es una notificación para secretaría
+ *   y cada una genera una notificación para secretaría.
  */
 public class ActaModel {
 	public static final String NO_PRESENTADO = "NP";
@@ -27,10 +27,6 @@ public class ActaModel {
 		this.db = db;
 		this.actaRepository = new ActaRepository(db);
 	}
-
-	// =========================================================================
-	// Consulta
-	// =========================================================================
 
 	/**
 	 * Actas de la asignatura, de la más reciente a la más antigua.
@@ -55,10 +51,6 @@ public class ActaModel {
 	public List<Object[]> getActasCerradasAutomaticamente() {
 		return actaRepository.findActasCerradasAutomaticamente();
 	}
-
-	// =========================================================================
-	// Reglas
-	// =========================================================================
 
 	/**
 	 * Las notas solo se pueden editar (y el acta cerrar) si el profesor es COORDINADOR y el acta está ABIERTA.
@@ -87,10 +79,6 @@ public class ActaModel {
 		throw new ValidationException("Nota no válida en la matrícula " + matriculaId + ": '" + texto
 				+ "'. La nota debe ser un número entre 0 y 10 o NP");
 	}
-
-	// =========================================================================
-	// Notas y cierre
-	// =========================================================================
 
 	/**
 	 * Guarda las notas de un acta (clave: matriculaId, valor: nota escrita en la tabla).
@@ -157,10 +145,6 @@ public class ActaModel {
 		});
 		return vencidas;
 	}
-
-	// =========================================================================
-	// Auxiliares
-	// =========================================================================
 
 	private void comprobarCoordinador(String profesorId, String cursoId) {
 		if (!actaRepository.esCoordinador(profesorId, cursoId)) {

@@ -13,8 +13,7 @@ import model.microcredencial.PropuestaMicrocredencialDTO;
 import util.Database;
 
 /**
- * Acceso a datos de la revisión de microcredenciales por el secretario (HU 35994): solo SQL y mapeo a DTO.
- * Las reglas de negocio están en RevisionMicrocredencialModel.
+ * Acceso a datos para la revisión de propuestas de microcredenciales.
  */
 public class RevisionMicrocredencialRepository {
 	private final Database db;

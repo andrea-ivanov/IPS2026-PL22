@@ -3,8 +3,8 @@ package model.acta;
 import lombok.*;
 
 /**
- * Un acta de una asignatura en una convocatoria, con la fecha de fin de la convocatoria (HU 35239).
- * Los nombres de los atributos coinciden con los alias de la query para que DbUtils los mapee.
+ * Un acta de una asignatura en una convocatoria, con su fecha de fin.
+ * Los nombres de los atributos coinciden con los alias de la query para DbUtils.
  */
 @Getter @Setter
 public class ActaDisplayDTO {

@@ -18,8 +18,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Pestaña «Contratos de alumnos» de Secretaría (HU 37045): buscar un alumno, ver el historial de sus contratos
- * y registrar uno nuevo. Va en su propia clase para no mezclarse con el resto de SecretarioView.
+ * Panel de contratos de alumnos de Secretaría: consulta del historial
+ * y registro de nuevos contratos.
  */
 public class ContratosAlumnoPanel {
 	public static final int COLUMNA_ID = 0;
@@ -44,7 +44,6 @@ public class ContratosAlumnoPanel {
 		panel.add(crearHistorial(), BorderLayout.CENTER);
 	}
 
-	/** Columna izquierda: elegir el alumno y dar de alta un contrato */
 	private JPanel crearFormulario() {
 		JPanel form = panelFiltros("Alumno");
 		cbAlumno = new JComboBox<>();
@@ -74,7 +73,6 @@ public class ContratosAlumnoPanel {
 		return form;
 	}
 
-	/** Zona derecha: historial de contratos del alumno elegido */
 	private JPanel crearHistorial() {
 		String[] columnas = { "Código", "Descripción", "Fecha inicio", "Fecha fin", "Situación" };
 		tabContratos = new JTable(new DefaultTableModel(columnas, 0) {

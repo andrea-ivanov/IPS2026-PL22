@@ -1,8 +1,7 @@
 package model.microcredencial;
 
 /**
- * Estado de una microcredencial (Microcredencial.estado). El profesor solo crea PROPUESTAS (HU 35988);
- * el resto de transiciones son de otras historias (ver docs/DATABASE.md, 5.6).
+ * Estado de una microcredencial (Microcredencial.estado).
  */
 public enum EstadoMicrocredencial {
 	PROPUESTA("PROPUESTA"),

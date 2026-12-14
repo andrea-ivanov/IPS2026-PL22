@@ -22,15 +22,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Controlador de la vista de Secretaría.
- * HU 35226: consulta de matriculaciones filtrando por estudiante, año, grado, curso, grupo y estado.
- * HU 35229: ciclo de vida de las matrículas y grupos (aceptar solicitudes, modificar, asignar grupos,
- * cancelar, activar al inicio del año y finalizar al terminarlo).
- * HU 35239: consulta de las actas cerradas por el sistema (notificaciones a secretaría).
+ * Controlador de la vista de Secretaría: consulta de matrículas y grupos,
+ * gestión del ciclo de vida de matrículas y consulta de actas cerradas automáticamente.
  */
 public class SecretarioController {
     private static final String TODOS = "TODOS";
-    // Con una base de datos grande solo se lee de la BD la página que se muestra
     private static final int FILAS_POR_PAGINA = 25;
 
     private SecretarioView view;
@@ -43,7 +39,6 @@ public class SecretarioController {
     private final MatriculaFipController matriculaFipController;
     // Evita recargar la tabla mientras se rellenan los desplegables de filtros
     private boolean cargandoFiltros = false;
-    // Accion al pulsar "Volver al inicio" (mostrar la pantalla de seleccion de rol)
     private Runnable onVolverInicio = () -> { };
 
     public SecretarioController(SecretarioView view, Database db) {
@@ -83,7 +78,6 @@ public class SecretarioController {
         view.getBtnAsignarGrupos().addActionListener(e -> SwingUtil.exceptionWrapper(this::asignarGrupos));
         view.getBtnCancelarMatricula().addActionListener(e -> SwingUtil.exceptionWrapper(this::cancelarMatricula));
 
-        // Consulta de grupos (HU 35226)
         view.getCbGruposAnio().addActionListener(e -> filtrarGruposSiProcede());
         view.getCbGruposGrado().addActionListener(e -> filtrarGruposSiProcede());
         view.getCbGruposCurso().addActionListener(e -> filtrarGruposSiProcede());
@@ -94,14 +88,11 @@ public class SecretarioController {
             }
         });
 
-        // Revisión de microcredenciales propuestas (HU 35994), en su propio controlador
         revisionController.initController();
-        // Contratos de alumnos (HU 37045) y matrícula en FIP (HU 37046), cada una en su propio controlador
         contratosController.initController();
         matriculaFipController.initController();
 
-        // El ciclo de vida (activar/finalizar por fechas) ya se ha actualizado al arrancar la aplicación
-        // (MainController), así que abrir la consulta no modifica ningún dato
+        // El ciclo de vida por fechas se actualiza al arrancar en MainController
         SwingUtil.exceptionWrapper(() -> {
             cargarOpcionesFiltros();
             cargarMatriculasFiltradas();
@@ -110,15 +101,10 @@ public class SecretarioController {
         });
     }
 
-    /** Cierra la ventana de Secretaría y vuelve a la pantalla de selección de rol. */
     private void volverInicio() {
         view.getFrame().dispose();
         onVolverInicio.run();
     }
-
-    // =========================================================================
-    // HU 35226: consulta
-    // =========================================================================
 
     private void filtrarSiProcede() {
         if (!cargandoFiltros) {
@@ -126,7 +112,6 @@ public class SecretarioController {
         }
     }
 
-    /** Rellena los desplegables de año, grado y curso con los valores existentes en las matrículas. */
     private void cargarOpcionesFiltros() {
         cargandoFiltros = true;
         try {
@@ -165,13 +150,11 @@ public class SecretarioController {
         cargarMatriculasFiltradas();
     }
 
-    /** Aplica los filtros: el listado vuelve a la primera página. */
     private void cargarMatriculasFiltradas() {
         paginacionMatriculas.primera();
         cargarPaginaMatriculas();
     }
 
-    /** Carga la página actual del listado con los filtros (filtrado y paginación se hacen en la consulta SQL). */
     private void cargarPaginaMatriculas() {
         FiltroMatriculasSecretaria filtro = new FiltroMatriculasSecretaria()
                 .setEstado(valorFiltro(view.getCbFiltroEstado()))
@@ -208,17 +191,12 @@ public class SecretarioController {
         view.getPaginacionMatriculas().actualizar(paginacionMatriculas);
     }
 
-    // =========================================================================
-    // HU 35226: consulta de grupos
-    // =========================================================================
-
     private void filtrarGruposSiProcede() {
         if (!cargandoFiltros) {
             SwingUtil.exceptionWrapper(this::cargarGrupos);
         }
     }
 
-    /** Rellena los años académicos (seleccionando el año en curso) y los grados y cursos que tienen grupos. */
     private void cargarOpcionesGrupos() {
         String anioActual = gestionModel.getAnioAcademicoActual(hoy());
         cargandoFiltros = true;
@@ -237,13 +215,11 @@ public class SecretarioController {
         }
     }
 
-    /** Aplica los filtros de grupos: la consulta vuelve a la primera página. */
     private void cargarGrupos() {
         paginacionGrupos.primera();
         cargarPaginaGrupos();
     }
 
-    /** Carga la página actual de grupos con su ocupación en el año seleccionado. */
     private void cargarPaginaGrupos() {
         String anio = (String) view.getCbGruposAnio().getSelectedItem();
         String grado = valorFiltro(view.getCbGruposGrado());
@@ -277,7 +253,6 @@ public class SecretarioController {
         view.getPaginacionGrupos().actualizar(paginacionGrupos);
     }
 
-    /** Muestra los alumnos del grupo seleccionado en el año académico elegido. */
     private void cargarAlumnosGrupo() {
         JTable tabla = view.getTabGrupos();
         String anio = (String) view.getCbGruposAnio().getSelectedItem();
@@ -320,16 +295,11 @@ public class SecretarioController {
                 m.getEstadoMatricula(), pago, cancelacion);
     }
 
-    // =========================================================================
-    // HU 35229: ciclo de vida
-    // =========================================================================
-
     private void aceptarSolicitud() {
         String matriculaId = view.getIdMatriculaSeleccionada();
         String cursoId = view.getCursoIdSeleccionado();
         MatriculaSecretariaDTO m = gestionModel.getMatricula(matriculaId, cursoId);
 
-        // Si la solicitud no tiene metodo de pago hay que registrarlo al aceptarla
         String metodoPago = m.getMetodoPago();
         if (metodoPago == null) {
             metodoPago = (String) JOptionPane.showInputDialog(view.getFrame(),
@@ -401,7 +371,6 @@ public class SecretarioController {
                 "Modificación Exitosa", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /** Asigna o cambia los grupos del curso: uno de cada tipo, mostrando las plazas libres de cada grupo. */
     private void asignarGrupos() {
         String matriculaId = view.getIdMatriculaSeleccionada();
         String cursoId = view.getCursoIdSeleccionado();
@@ -413,7 +382,6 @@ public class SecretarioController {
             return;
         }
 
-        // Un desplegable por cada tipo de grupo del curso (TE, PA, PL)
         Map<String, JComboBox<GrupoPlazasDTO>> combos = new LinkedHashMap<>();
         for (GrupoPlazasDTO g : grupos) {
             JComboBox<GrupoPlazasDTO> combo = combos.computeIfAbsent(g.getTipo(), t -> new JComboBox<>());
@@ -487,10 +455,6 @@ public class SecretarioController {
                 "Cancelada", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /**
-     * Recarga el listado y el detalle para que se vea el estado actualizado tras una operación,
-     * manteniendo la página en la que estaba el secretario.
-     */
     private void refrescar() {
         cargarOpcionesFiltros();
         cargarPaginaMatriculas();
@@ -498,14 +462,7 @@ public class SecretarioController {
         mostrarDetalle();
     }
 
-    // =========================================================================
-    // HU 35239: avisos de actas cerradas por el sistema
-    // =========================================================================
-
-    /**
-     * Cada acta que el sistema cerro al terminar la convocatoria sin que la cerrase el coordinador
-     * es una notificacion para secretaria (Acta.cierreAutomatico = 1). El cierre lo hace MainController al arrancar
-     */
+    // Las actas vencidas sin cierre manual las cierra MainController al arrancar (cierreAutomatico = 1)
     private void mostrarActasCerradas() {
         List<Object[]> actas = actaModel.getActasCerradasAutomaticamente();
         if (actas.isEmpty()) {
@@ -525,21 +482,15 @@ public class SecretarioController {
                 "Actas cerradas por el sistema (" + actas.size() + ")", JOptionPane.WARNING_MESSAGE);
     }
 
-    // =========================================================================
-    // Auxiliares
-    // =========================================================================
-
     private String hoy() {
         return RelojSistema.getInstance().hoyIso();
     }
 
-    /** Valor seleccionado en un desplegable de filtro, o nulo si es "TODOS" (no filtra). */
     private static String valorFiltro(JComboBox<String> combo) {
         String valor = (String) combo.getSelectedItem();
         return valor == null || TODOS.equals(valor) ? null : valor;
     }
 
-    /** Situación del modelo que corresponde a la opción elegida en la vista. */
     private static SituacionSecretaria situacion(String opcion) {
         if (SecretarioView.SITUACION_PAGO_PENDIENTE.equals(opcion)) {
             return SituacionSecretaria.PAGO_PENDIENTE;
@@ -553,7 +504,6 @@ public class SecretarioController {
         return SituacionSecretaria.TODAS;
     }
 
-    /** Texto del pie de un listado paginado, p. ej. "Mostrando 26 - 50 de 21.660 matrículas". */
     private static String textoResultados(Paginacion p, String singular, String plural) {
         if (p.getTotalFilas() == 0) {
             return "No hay " + plural + " con estos filtros";

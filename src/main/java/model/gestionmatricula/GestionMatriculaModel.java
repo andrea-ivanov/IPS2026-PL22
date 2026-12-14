@@ -15,12 +15,8 @@ import util.exception.ResourceNotFoundException;
 import util.exception.ValidationException;
 
 /**
- * Lógica de negocio de la Secretaría sobre las matrículas.
- * HU 35226: consulta de matriculaciones de cursos, grados y grupos
- * HU 35229: ciclo de vida (aceptar solicitudes, modificar, asignar grupos, cancelar, activar al inicio
- * del año y finalizar al terminarlo)
+ * Lógica de negocio de Secretaría sobre matrículas y grupos.
  * Las operaciones que cambian el estado actualizan Matricula y MatriculaCurso en la misma transacción.
- * El SQL está en MatriculaRepository, GrupoRepository, AlumnoRepository y AnoAcademicoRepository.
  */
 public class GestionMatriculaModel {
 	public static final List<String> MOTIVOS_CANCELACION = Arrays.asList("IMPAGO", "FUERZA_MAYOR", "INCOMPATIBILIDAD");
@@ -39,10 +35,6 @@ public class GestionMatriculaModel {
 		this.grupoRepository = new GrupoRepository(db);
 		this.alumnoRepository = new AlumnoRepository(db);
 	}
-
-	// =========================================================================
-	// HU 35226: consulta
-	// =========================================================================
 
 	/**
 	 * Listado de todos los cursos matriculados, del año académico más reciente al más antiguo.
@@ -109,10 +101,6 @@ public class GestionMatriculaModel {
 		return anoAcademicoRepository.findEnCursoId(fechaHoy);
 	}
 
-	// =========================================================================
-	// HU 35226: consulta de grupos
-	// =========================================================================
-
 	/**
 	 * Todos los grupos con los grados de su curso, sus profesores y las plazas ocupadas en el año indicado.
 	 * Solo ocupan plaza los cursos PAGADOS o ACTIVOS.
@@ -155,10 +143,6 @@ public class GestionMatriculaModel {
 		return matriculaRepository.findMatriculasGrupo(cursoId, grupoCodigo, anioAcademicoId);
 	}
 
-	// =========================================================================
-	// HU 35229: ciclo de vida
-	// =========================================================================
-
 	/**
 	 * Mantiene al día el estado de todas las matrículas según la fecha: activa lo pagado de los años
 	 * ya iniciados y finaliza lo activo de los años terminados. Se ejecuta al arrancar la aplicación.
@@ -188,10 +172,6 @@ public class GestionMatriculaModel {
 		return db.enTransaccion(conn -> finalizarMatriculasTerminadas(conn, fechaHoy));
 	}
 
-	// =========================================================================
-	// HU 35229: grupos
-	// =========================================================================
-
 	/**
 	 * Grupos del curso con las plazas ocupadas en el año académico de la matrícula.
 	 * Solo ocupan plaza los cursos PAGADOS o ACTIVOS.
@@ -203,7 +183,7 @@ public class GestionMatriculaModel {
 	/**
 	 * Asigna (o cambia) los grupos de un curso matriculado: uno de cada tipo que tenga el curso,
 	 * solo a cursos PAGADOS o ACTIVOS y sin superar la capacidad del grupo.
-	 * @param grupoPorTipo tipo de grupo (TE, PA, PL) → código del grupo elegido
+	 * @param grupoPorTipo mapa de tipo de grupo (TE, PA, PL) a código del grupo elegido
 	 */
 	public void asignarGrupos(String matriculaId, String cursoId, Map<String, String> grupoPorTipo) {
 		MatriculaSecretariaDTO actual = getMatricula(matriculaId, cursoId);
@@ -325,10 +305,6 @@ public class GestionMatriculaModel {
 			return 0;
 		});
 	}
-
-	// =========================================================================
-	// Auxiliares
-	// =========================================================================
 
 	/**
 	 * Activa lo pagado de cualquier año ya iniciado, aunque ya haya terminado: así un curso pagado

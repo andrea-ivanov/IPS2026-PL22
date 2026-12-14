@@ -8,13 +8,9 @@ import util.exception.ResourceNotFoundException;
 import util.exception.ValidationException;
 
 /**
- * Revisión de las microcredenciales propuestas por los profesores, por parte del secretario (HU 35994).
- * - El secretario ve las PROPUESTAS con nombre, profesor proponente, créditos y periodo de impartición
- * - Al aceptarla pasa a ACEPTADA con la fecha de resolución: queda registrada en la oferta
- * - Al rechazarla pasa a RECHAZADA con la fecha y el motivo, que es obligatorio. Queda invalidada:
- *   si el profesor quiere volver a intentarlo crea una propuesta nueva
- * - No se guarda qué secretario la resuelve (docs/DATABASE.md, 4.5)
- * El SQL está en RevisionMicrocredencialRepository.
+ * Revisión por parte del secretario de las microcredenciales propuestas:
+ * - Al aceptar pasa a ACEPTADA con la fecha de resolución.
+ * - Al rechazar pasa a RECHAZADA con fecha y motivo obligatorio.
  */
 public class RevisionMicrocredencialModel {
 	// Microcredencial.motivoRechazo es VARCHAR(500)
