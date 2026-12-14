@@ -12,11 +12,16 @@ import util.Database;
 import util.exception.ValidationException;
 
 /**
- * Lógica de negocio de la calificación de los asistentes de una FIP.
- * - Solo el responsable de la FIP (profesor de plantilla o formador externo) ve a sus asistentes y los califica.
- * - Cada asistente es APTO o NO_APTO; mientras no se califica sigue PENDIENTE y no puede volver a PENDIENTE.
- * - Se califica desde el fin de la FIP hasta DIAS_CALIFICACION_FIP días después, mientras el acta esté abierta
- *   (fechaCierreActa nula). Dentro del plazo se puede modificar una calificación ya puesta.
+ * Lógica de negocio de la calificación de los asistentes de una FIP (HU 37150).
+ * - Solo el responsable de la FIP (profesor de plantilla o formador externo) ve
+ * a sus asistentes y los califica
+ * - Cada asistente es APTO o NO_APTO; mientras no se califica sigue PENDIENTE y
+ * no se puede volver a PENDIENTE
+ * - Se califica desde el fin de la FIP hasta DIAS_CALIFICACION_FIP días
+ * después, como el acta de una
+ * microcredencial, y siempre que el acta no esté cerrada (fechaCierreActa
+ * nula). Dentro del plazo se puede
+ * cambiar una calificación ya puesta
  */
 public class ActaFipModel {
 	public static final int DIAS_CALIFICACION_FIP = 15;
@@ -34,6 +39,10 @@ public class ActaFipModel {
 		this.repository = new ActaFipRepository(db);
 		this.inscripcionRepository = new InscripcionFipRepository(db);
 	}
+
+	// =========================================================================
+	// Consulta
+	// =========================================================================
 
 	/** FIP de las que es responsable el profesor o el formador externo */
 	public List<FipActaDisplayDTO> getFipsDelResponsable(ProfesorDTO responsable) {
@@ -65,6 +74,10 @@ public class ActaFipModel {
 		getFipDelResponsable(responsable, fipId);
 		return inscripcionRepository.findInscritos(fipId);
 	}
+
+	// =========================================================================
+	// Calificación
+	// =========================================================================
 
 	/**
 	 * Guarda las calificaciones (clave: inscripcionId, valor: APTO o NO_APTO). Se
@@ -127,13 +140,18 @@ public class ActaFipModel {
 		});
 	}
 
+	// =========================================================================
+	// Reglas
+	// =========================================================================
+
 	/** El acta está abierta mientras no tiene fecha de cierre */
 	public static boolean actaAbierta(FipActaDisplayDTO fip) {
 		return actaAbierta(fip.getFechaCierreActa());
 	}
 
 	/**
-	 * Igual que la anterior a partir de la fecha de cierre.
+	 * Igual que la anterior a partir de la fecha de cierre; la usa también la
+	 * consulta del asistente (HU 37151)
 	 */
 	public static boolean actaAbierta(String fechaCierreActa) {
 		return fechaCierreActa == null;

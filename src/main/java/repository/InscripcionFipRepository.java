@@ -17,7 +17,8 @@ import model.fip.MatriculaFipDisplayDTO;
 import util.Database;
 
 /**
- * Acceso a datos de las tablas Fip e InscripcionFip.
+ * Acceso a datos de la matrícula presencial en FIP (HU 37046): tablas Fip e InscripcionFip.
+ * Solo SQL y mapeo a DTO; las reglas de negocio están en InscripcionFIPModel.
  */
 public class InscripcionFipRepository {
 	// f.* y no la lista de columnas: así se lee también el máximo de plazas en cuanto la tabla Fip tenga la columna plazas
@@ -56,7 +57,7 @@ public class InscripcionFipRepository {
 	}
 
 	/**
-	 * FIP en las que está inscrito el alumno, de la más reciente a la más antigua.
+	 * FIP en las que está inscrito el alumno, de la más reciente a la más antigua (HU 36967).
 	 * Hasta que se cierra el acta (fechaCierreActa IS NULL), el resultado visible es 'PENDIENTE'.
 	 */
 	public List<MatriculaFipDisplayDTO> findFipsByAlumno(String alumnoId) {
@@ -72,8 +73,8 @@ public class InscripcionFipRepository {
 	}
 
 	/**
-	 * FIP en las que el profesor está inscrito como asistente, de la que empieza más tarde a la que empezó antes.
-	 * Devuelve el resultado almacenado; la visibilidad mientras el acta está abierta la gestiona el modelo.
+	 * FIP en las que el profesor está inscrito como asistente, de la que empieza más tarde a la que empezó antes
+	 * (HU 37151). Devuelve el resultado tal cual está en la BD: qué puede ver el asistente lo decide el modelo.
 	 */
 	public List<FipAsistenteDisplayDTO> findFipsByProfesorAsistente(String profesorId) {
 		return db.executeQueryPojo(FipAsistenteDisplayDTO.class,

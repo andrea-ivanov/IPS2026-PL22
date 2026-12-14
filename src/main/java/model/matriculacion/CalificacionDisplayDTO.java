@@ -2,7 +2,7 @@ package model.matriculacion;
 
 /**
  * DTO para la visualización de calificaciones obtenidas por un alumno
- * en las distintas convocatorias presentadas.
+ * en las distintas convocatorias presentadas (HU 35232 - Paso 4).
  */
 public class CalificacionDisplayDTO {
     private String anioAcademicoId;

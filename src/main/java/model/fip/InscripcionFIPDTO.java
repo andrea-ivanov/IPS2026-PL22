@@ -1,7 +1,8 @@
 package model.fip;
 
 /**
- * Datos de una inscripción en una FIP.
+ * Datos de una inscripción en una FIP (HU 37046).
+ * Sin Lombok a propósito: getters y setters escritos a mano.
  */
 public class InscripcionFIPDTO {
 	private String inscripcionId;

@@ -1,7 +1,8 @@
 package model.fip;
 
 /**
- * Datos de una Formación Interna del Personal (FIP).
+ * Datos de una Formación Interna del Personal (FIP) (HU 37046).
+ * Sin Lombok a propósito: getters y setters escritos a mano.
  */
 public class FIPDTO {
 	private String fipId;
@@ -105,7 +106,7 @@ public class FIPDTO {
 		return plazasMaximas <= 0 || plazasOcupadas < plazasMaximas;
 	}
 
-	/** Texto para mostrar la FIP en desplegables. */
+	/** Texto del desplegable de FIP de Secretaría */
 	@Override
 	public String toString() {
 		return fipId + " - " + nombre + " (empieza el " + fechaInicio + ")";

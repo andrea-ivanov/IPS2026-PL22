@@ -22,8 +22,8 @@ import util.exception.ValidationException;
 import view.secretario.MatriculaFipPanel;
 
 /**
- * Controlador de la pestaña de matrícula FIP de Secretaría: selección de FIP,
- * consulta de inscritos y matriculación de alumnos o profesores.
+ * Controlador de la pestaña «Matrícula FIP» de Secretaría (HU 37046): elegir la FIP, ver sus inscritos,
+ * y matricular a un alumno o profesor. Las reglas están en InscripcionFIPModel.
  */
 public class MatriculaFipController {
 	private final MatriculaFipPanel panel;
@@ -48,6 +48,7 @@ public class MatriculaFipController {
 		});
 	}
 
+	/** Todas las FIP; queda elegida la primera (la que empieza más tarde) */
 	private void cargarFips() {
 		List<FIPDTO> fips = model.getFips();
 		panel.getCbFip().setModel(new DefaultComboBoxModel<>(fips.toArray(new Object[0])));
@@ -57,6 +58,7 @@ public class MatriculaFipController {
 		cargarInscritos();
 	}
 
+	/** El desplegable de usuarios cambia con el tipo de asistente: alumnos o profesores de la plantilla */
 	private void cargarUsuarios() {
 		if (tipoSeleccionado() == TipoUsuarioFIP.PROFESOR) {
 			panel.getCbUsuario().setModel(new DefaultComboBoxModel<>(profesorModel.getProfesores().toArray(new Object[0])));
@@ -84,6 +86,7 @@ public class MatriculaFipController {
 				+ (fip.getPlazasMaximas() > 0 ? " de " + fip.getPlazasMaximas() + " plazas" : "") + " · " + plazo(fip));
 	}
 
+	/** En qué punto está la matrícula: se abre al crear la FIP y se cierra el día anterior a su inicio */
 	private static String plazo(FIPDTO fip) {
 		LocalDate hoy = LocalDate.parse(hoy());
 		LocalDate inicio = LocalDate.parse(fip.getFechaInicio());
@@ -99,6 +102,7 @@ public class MatriculaFipController {
 		return "matrícula abierta hasta el " + inicio.minusDays(1);
 	}
 
+	/** Pide confirmación, porque la matrícula no se puede anular */
 	private void matricular() {
 		FIPDTO fip = (FIPDTO) panel.getCbFip().getSelectedItem();
 		if (fip == null) {
@@ -122,6 +126,7 @@ public class MatriculaFipController {
 		cargarFipsManteniendo(fip.getFipId());
 	}
 
+	/** Recarga las FIP (cambian las plazas ocupadas) sin perder la FIP elegida */
 	private void cargarFipsManteniendo(String fipId) {
 		cargarFips();
 		for (int i = 0; i < panel.getCbFip().getItemCount(); i++) {
@@ -136,6 +141,7 @@ public class MatriculaFipController {
 				: TipoUsuarioFIP.ALUMNO;
 	}
 
+	/** Identificador del usuario elegido: el id del ProfesorDTO, o el id real del alumno a partir de «UO0001 - Nombre» */
 	private String usuarioId(Object seleccion) {
 		if (seleccion instanceof ProfesorDTO) {
 			return ((ProfesorDTO) seleccion).getProfesorId();

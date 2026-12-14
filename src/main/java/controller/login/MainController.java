@@ -3,7 +3,7 @@ package controller.login;
 import view.login.MainView;
 import view.admin.AdminOfertaView;
 import view.estudiante.EstudianteView;
-import view.secretario.SecretarioView;
+import view.secretario.SecretarioView; // Tu vista de secretario
 import view.profesor.ProfesorView;
 import view.revisor.RevisorView;
 import java.awt.BorderLayout;

@@ -12,8 +12,12 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 
 /**
- * Constantes y utilidades de estética común para las vistas Swing
- * (colores, fuentes, tarjetas, tablas y renderers de estado).
+ * Estética común de todas las vistas (la de las vistas de Estudiante y
+ * Secretaría): fondo gris claro,
+ * tarjetas blancas con borde redondeado, Tahoma, azul como color principal,
+ * tablas con filas alternas
+ * y estados de color. Solo afecta al aspecto de los componentes, nunca a su
+ * comportamiento.
  */
 public final class Estilo {
     public static final Color FONDO = new Color(248, 249, 250);
@@ -49,8 +53,14 @@ public final class Estilo {
     private static Icon iconoErrorCache;
     private static Icon iconoPreguntaCache;
 
+    // =========================================================================
+    // Ventanas e Iconos
+    // =========================================================================
+
     /**
-     * Centra la ventana, aplica el icono de la aplicación y la abre maximizada.
+     * Centra la ventana con su tamaño normal (el que recupera al restaurarla),
+     * aplica el icono de la aplicación (eliminando el logo de Java por defecto) y
+     * la abre maximizada.
      */
     public static void maximizarCentrado(JFrame frame) {
         aplicarIconoVentana(frame);
@@ -59,7 +69,8 @@ public final class Estilo {
     }
 
     /**
-     * Aplica el icono de la aplicación a una ventana (JFrame o JDialog).
+     * Aplica el icono de la aplicación a una ventana (JFrame o JDialog),
+     * reemplazando el icono por defecto de Java (cafetera).
      */
     public static void aplicarIconoVentana(Window window) {
         if (window == null)
@@ -92,6 +103,7 @@ public final class Estilo {
         } catch (Exception ignored) {
         }
 
+        // Generar icono universitario nítido de 32x32
         BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2 = img.createGraphics();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -155,6 +167,10 @@ public final class Estilo {
         return new ImageIcon(img);
     }
 
+    // =========================================================================
+    // Cuadros de aviso personalizados (sin el logo de Java)
+    // =========================================================================
+
     public static void mostrarMensaje(Component parent, String mensaje, String titulo) {
         JOptionPane.showMessageDialog(parent, mensaje, titulo, JOptionPane.PLAIN_MESSAGE, getIconoInfo());
     }
@@ -212,8 +228,13 @@ public final class Estilo {
         return cabecera;
     }
 
+    // =========================================================================
+    // Tarjetas y textos
+    // =========================================================================
+
     /**
-     * Panel blanco con borde redondeado.
+     * Panel blanco con borde redondeado, como las tarjetas de la vista de
+     * Estudiante.
      */
     public static JPanel tarjeta(LayoutManager layout) {
         JPanel panel = new JPanel(layout);
@@ -251,6 +272,10 @@ public final class Estilo {
         label.setForeground(TEXTO_SECUNDARIO);
         return label;
     }
+
+    // =========================================================================
+    // Tarjeta de filtros (columna izquierda de los listados)
+    // =========================================================================
 
     /**
      * Panel de filtros con su título; se rellena con addFiltro y se coloca con
@@ -363,6 +388,7 @@ public final class Estilo {
             } else if (c instanceof JComponent) {
                 estilizarCampo((JComponent) c);
                 if (c instanceof JTextField) {
+                    // Altura cómoda para escribir
                     Dimension d = c.getPreferredSize();
                     c.setPreferredSize(new Dimension(Math.max(d.width, 220), 30));
                 }
@@ -382,6 +408,10 @@ public final class Estilo {
         }
         return panel;
     }
+
+    // =========================================================================
+    // Botones
+    // =========================================================================
 
     /**
      * Asegura que el botón pinte correctamente su color de fondo en todos los
@@ -492,6 +522,10 @@ public final class Estilo {
         return seleccionada ? SELECCION : (row % 2 == 0 ? TARJETA : FILA_ALTERNA);
     }
 
+    // =========================================================================
+    // Campos y tablas
+    // =========================================================================
+
     public static void estilizarCampo(JComponent campo) {
         campo.setFont(NORMAL);
         if (campo instanceof JTextField) {
@@ -599,6 +633,10 @@ public final class Estilo {
         pestanas.setFont(TITULO_TARJETA);
     }
 
+    // =========================================================================
+    // Estados de color
+    // =========================================================================
+
     private static final Color[] VERDE = { new Color(209, 231, 221), new Color(15, 81, 50) };
     private static final Color[] AZUL = { new Color(207, 226, 255), new Color(8, 66, 152) };
     private static final Color[] AMBAR = { new Color(255, 243, 205), new Color(133, 100, 4) };
@@ -661,6 +699,10 @@ public final class Estilo {
         label.setForeground(colores[1]);
         label.setFont(ETIQUETA);
     }
+
+    // =========================================================================
+    // Renderers
+    // =========================================================================
 
     /** Filas alternas blanco / gris muy claro con algo de margen a la izquierda. */
     public static class RendererFilas extends DefaultTableCellRenderer {

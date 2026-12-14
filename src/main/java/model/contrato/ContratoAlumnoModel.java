@@ -11,10 +11,12 @@ import util.exception.ResourceNotFoundException;
 import util.exception.ValidationException;
 
 /**
- * Gestión de contratos de los alumnos:
- * - Un alumno puede tener varios contratos, aunque se solapen, sin necesidad de estar matriculado en un grado.
- * - Son obligatorias la fecha de inicio, la de fin (no anterior al inicio) y la descripción.
- * - Se admiten contratos retroactivos y futuros; solo se dan de alta y se consultan.
+ * Contratos de los alumnos que registra el secretario (HU 37045).
+ * - Un alumno puede tener varios contratos, aunque se solapen, y no hace falta que esté matriculado en ningún grado
+ * - Son obligatorias la fecha de inicio, la de fin y la descripción; la fecha de fin no puede ser anterior a la de inicio
+ * - Se admiten contratos pasados (retroactivos) y futuros
+ * - Solo se dan de alta y se consultan: no se modifican ni se borran
+ * El SQL está en ContratoAlumnoRepository.
  */
 public class ContratoAlumnoModel {
 	// ContratoAlumno.descripcion es VARCHAR(500)
@@ -67,7 +69,7 @@ public class ContratoAlumnoModel {
 		});
 	}
 
-	/** Comprueba si el alumno tiene algún contrato vigente en la fecha (requisito para matricularse en una FIP). */
+	/** Si el alumno tiene algún contrato vigente en la fecha (requisito para matricularse en una FIP, HU 37046) */
 	public boolean tieneContratoVigente(String alumnoId, String fecha) {
 		validarObligatorio(alumnoId, "Debe indicarse el alumno");
 		return repository.existeContratoVigente(alumnoId.trim(), parsearFecha(fecha, "referencia").toString());

@@ -1,7 +1,10 @@
 package model.gestionmatricula;
 
 /**
- * Grupo de un curso para la consulta de grupos de Secretaría (grados, profesores y plazas ocupadas).
+ * Grupo de un curso para la consulta de grupos de la Secretaría (HU 35226): grados en los que
+ * se imparte el curso, profesores del grupo y plazas ocupadas en un año académico.
+ *
+ * Sin Lombok a propósito: el compilador de VS Code/Eclipse generaba clases corruptas.
  */
 public class GrupoConsultaDTO {
 	private String cursoId;

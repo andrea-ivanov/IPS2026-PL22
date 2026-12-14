@@ -4,9 +4,10 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Datos de una FIP para un profesor inscrito como asistente.
- * Los nombres de los atributos coinciden con las columnas SQL para DbUtils; InscripcionFIPModel
- * oculta el resultado como PENDIENTE mientras el acta siga abierta.
+ * Una FIP tal y como la ve un profesor inscrito como asistente (HU 37151).
+ * Los nombres de los atributos coinciden con las columnas de la query para que DbUtils los mapee.
+ * El repositorio devuelve el resultado real; InscripcionFIPModel lo cambia a PENDIENTE mientras el acta esté abierta
+ * (fechaCierreActa nula), así que fuera del modelo el resultado ya es el que puede ver el asistente.
  */
 @Getter @Setter
 public class FipAsistenteDisplayDTO {

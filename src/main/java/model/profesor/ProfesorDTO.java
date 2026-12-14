@@ -3,8 +3,10 @@ package model.profesor;
 import lombok.*;
 
 /**
- * Profesor para los combos (muestra su toString para conservar el id en el objeto).
- * esExterno indica formador externo, cuyo profesorId corresponde a formadorExternoId.
+ * Un profesor tal y como se muestra en los combos: el combo guarda el objeto y muestra su toString,
+ * así el id se lee del objeto y no hay que sacarlo del texto.
+ * Los nombres de los atributos coinciden con las columnas de la query para que DbUtils los mapee.
+ * esExterno: es un formador externo (HU 37166); entonces profesorId es su formadorExternoId (FE001)
  */
 @Getter @Setter
 public class ProfesorDTO {

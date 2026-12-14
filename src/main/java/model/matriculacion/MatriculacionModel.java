@@ -24,6 +24,7 @@ import util.exception.ValidationException;
  * de fechas, enums (EstadoMatricula) y booleanos.
  */
 public class MatriculacionModel {
+	// Constantes de negocio según docs/DATABASE.md (Sección 6.1)
 	public static final double PRECIO_CREDITO = 20.0;
 	public static final int CREDITOS_MINIMOS_ANIO = 12;
 	public static final int CREDITOS_MINIMOS_TERCER_ANIO = 90;
@@ -105,6 +106,7 @@ public class MatriculacionModel {
 	/**
 	 * Obtiene las asignaturas matriculadas de un estudiante filtradas por el grado
 	 * consultado.
+	 * Implementa la consulta de referencia de la HU 35232 de docs/DATABASE.md.
 	 *
 	 * @param uo      Identificador del alumno (p. ej. "AL001")
 	 * @param gradoId Identificador del grado (p. ej. "G001") o null para todos
@@ -127,7 +129,9 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Obtiene el resumen de hitos del régimen de permanencia del estudiante:
+	 * Obtiene el resumen de hitos del régimen de permanencia del estudiante (HU
+	 * 35232 - Paso 3).
+	 * Compara:
 	 * 1. Créditos superados en el último año evaluado frente a 12 créditos.
 	 * 2. Créditos superados acumulados en el grado frente a 90 créditos (al tercer
 	 * año).
@@ -148,6 +152,7 @@ public class MatriculacionModel {
 		int creditosTotales = 0;
 		int aniosEnGrado = 0;
 
+		// 1. Créditos superados en cada año matriculado
 		List<Object[]> rowsAnual = matriculaRepository.findCreditosSuperadosPorMatricula(cleanUo, cleanGrado,
 				NOTA_APROBADO);
 
@@ -164,6 +169,7 @@ public class MatriculacionModel {
 			creditosAnuales = selectedRow[3] != null ? ((Number) selectedRow[3]).intValue() : 0;
 		}
 
+		// 2. Años en el grado y créditos totales acumulados (frente a 90)
 		List<Object[]> rowsTotal = matriculaRepository.findAniosYCreditosTotales(cleanUo, cleanGrado, NOTA_APROBADO);
 
 		if (rowsTotal != null && !rowsTotal.isEmpty()) {
@@ -178,7 +184,7 @@ public class MatriculacionModel {
 
 	/**
 	 * Obtiene el historial de calificaciones obtenidas por un estudiante en las
-	 * convocatorias presentadas.
+	 * convocatorias presentadas (HU 35232 - Paso 4).
 	 *
 	 * @param uo      Identificador del alumno
 	 * @param gradoId Identificador del grado (opcional)
@@ -194,7 +200,8 @@ public class MatriculacionModel {
 	/**
 	 * Comprueba si el estudiante ya cuenta con una matrícula registrada (no
 	 * cancelada)
-	 * para el grado y año académico indicados.
+	 * para el grado y año académico indicados (impide solicitudes duplicadas - HU
+	 * 35235).
 	 *
 	 * @param alumnoId        Identificador del alumno (p. ej. "AL001")
 	 * @param gradoId         Identificador del grado (p. ej. "G001")
@@ -211,7 +218,9 @@ public class MatriculacionModel {
 
 	/**
 	 * Devuelve el número de convocatorias con calificación numérica consumidas por
-	 * el estudiante en una asignatura a lo largo de todos sus años y grados.
+	 * el estudiante
+	 * en una asignatura a lo largo de todos sus años y grados (HU 35235 / Regla
+	 * 6.3).
 	 * Las notas nulas (no presentado) no computan.
 	 *
 	 * @param alumnoId Identificador del alumno
@@ -226,9 +235,11 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Comprueba si el alumno se encuentra al corriente de pago.
+	 * Comprueba si el alumno se encuentra al corriente de pago (HU 35235 / Regla
+	 * 6.4).
 	 * No debe tener asignaturas SOLICITADAS sin pagar en años académicos ya
-	 * iniciados, ni cancelaciones previas por motivo de IMPAGO.
+	 * iniciados,
+	 * ni cancelaciones previas por motivo de IMPAGO.
 	 *
 	 * @param alumnoId Identificador del alumno
 	 * @return true si está al corriente de pago, false si tiene deudas o impagos
@@ -239,14 +250,17 @@ public class MatriculacionModel {
 			return true;
 		}
 		String cleanId = resolverAlumnoId(alumnoId);
+		// 1. Asignaturas sin pagar con el año ya iniciado
 		if (matriculaRepository.contarCursosSinPagarIniciados(cleanId) > 0) {
 			return false;
 		}
+		// 2. Cancelaciones por IMPAGO
 		return matriculaRepository.contarCancelacionesPorImpago(cleanId) == 0;
 	}
 
 	/**
-	 * Verifica si el estudiante cumple el régimen de permanencia en el grado:
+	 * Verifica si el estudiante cumple el régimen de permanencia en el grado (HU
+	 * 35235 / Regla 6.3):
 	 * 1. Mínimo anual: si la matrícula anterior en este grado no fue cancelada,
 	 * debió superar >= 12 créditos.
 	 * 2. Mínimo al tercer año: si ya acumula >= 3 años en el grado, debe sumar >=
@@ -262,12 +276,14 @@ public class MatriculacionModel {
 			return true;
 		}
 
+		// Si tuvo año evaluado previo, debe superar el mínimo anual de 12 créditos
 		if (hitos.getUltimoAnoEvaluadoId() != null && !hitos.getUltimoAnoEvaluadoId().isEmpty()) {
 			if (!hitos.isCumpleHitoAnual()) {
 				return false;
 			}
 		}
 
+		// Si lleva 3 o más años, debe sumar al menos 90 créditos
 		if (!hitos.isCumpleHitoTercerAnio()) {
 			return false;
 		}
@@ -277,7 +293,7 @@ public class MatriculacionModel {
 
 	/**
 	 * Valida integralmente una solicitud de matrícula frente a todas las reglas de
-	 * negocio.
+	 * negocio (HU 35235).
 	 * Lanza ValidationException con un mensaje descriptivo si alguna regla es
 	 * vulnerada.
 	 *
@@ -302,22 +318,26 @@ public class MatriculacionModel {
 			throw new ValidationException("Debe seleccionar al menos una asignatura para matricularse.");
 		}
 
+		// 1. Validar al corriente de pago
 		if (!comprobarAlCorrienteDePago(alumnoId)) {
 			throw new ValidationException(
 					"No es posible solicitar la matrícula: el estudiante tiene pagos pendientes o deudas previas.");
 		}
 
+		// 2. Validar solicitud duplicada
 		if (comprobarMatriculaExistente(alumnoId, gradoId, anioAcademicoId)) {
 			throw new ValidationException(
 					"Ya existe una matrícula activa o en trámite para este grado en el año académico " + anioAcademicoId
 							+ ".");
 		}
 
+		// 3. Validar régimen de permanencia
 		if (!comprobarCumplimientoPermanencia(alumnoId, gradoId)) {
 			throw new ValidationException(
 					"La matrícula no cumple con los requisitos del régimen de permanencia en este grado.");
 		}
 
+		// 4. Validar límite de convocatorias por cada asignatura solicitada
 		for (String cId : cursoIds) {
 			int consumidas = getConvocatoriasConsumidas(alumnoId, cId);
 			if (consumidas >= MAX_CONVOCATORIAS) {
@@ -328,7 +348,8 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Consulta la oferta de grados disponibles para nueva matrícula.
+	 * Consulta la oferta de grados disponibles para nueva matrícula (HU 35235 /
+	 * Fase 2).
 	 * Solo incluye grados en estado 'VIGENTE' o 'PENDIENTE_RENOVACION',
 	 * excluyendo los grados 'EN_EXTINCION' y 'EXTINTO'.
 	 *
@@ -339,7 +360,8 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Consulta las asignaturas activas ofertadas para un grado seleccionado.
+	 * Consulta las asignaturas activas ofertadas para un grado seleccionado (HU
+	 * 35235 / Fase 2).
 	 * Incluye el cálculo del precio (20.0 €/crédito) y, si se facilita el
 	 * identificador del alumno,
 	 * el número de convocatorias consumidas con calificación en cada asignatura.
@@ -377,7 +399,8 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Obtiene el identificador del año académico en curso o más reciente.
+	 * Obtiene el identificador del año académico en curso o más reciente (HU 35235
+	 * / Fase 2).
 	 * Comprueba primero si la fecha actual está dentro del rango oficial
 	 * (fechaInicio - fechaFin).
 	 *
@@ -396,7 +419,9 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Comprueba las convocatorias consumidas con calificación en una asignatura.
+	 * Alias explícito para comprobar las convocatorias consumidas con calificación
+	 * en una asignatura
+	 * (solicitado según la nomenclatura de la Fase 2 del plan de trabajo).
 	 *
 	 * @param alumnoId Identificador del alumno
 	 * @param cursoId  Identificador de la asignatura
@@ -407,7 +432,9 @@ public class MatriculacionModel {
 	}
 
 	/**
-	 * Comprueba el cumplimiento y los hitos del régimen de permanencia.
+	 * Alias explícito para comprobar el cumplimiento y los hitos del régimen de
+	 * permanencia
+	 * (solicitado según la nomenclatura de la Fase 2 del plan de trabajo).
 	 *
 	 * @param alumnoId Identificador del alumno
 	 * @param gradoId  Identificador del grado
@@ -423,7 +450,7 @@ public class MatriculacionModel {
 	 * Utiliza la conexión proporcionada para operar dentro de una transacción.
 	 *
 	 * @param conn Conexión JDBC activa
-	 * @return Nuevo identificador formateado como "M%05d"
+	 * @return Nuevo identificador formateado como "M%05d", el mismo que data.sql
 	 * @throws SQLException si ocurre un error SQL
 	 */
 	public String generarSiguienteMatriculaId(Connection conn) throws SQLException {
@@ -432,7 +459,7 @@ public class MatriculacionModel {
 
 	/**
 	 * Registra de forma transaccional una nueva solicitud de matrícula en la base
-	 * de datos.
+	 * de datos (HU 35235 / Fase 2).
 	 * <p>
 	 * Reglas de persistencia:
 	 * 1. Valida previamente permanencia, convocatorias, al corriente de pago y
@@ -478,8 +505,11 @@ public class MatriculacionModel {
 			}
 		}
 
+		// Validar reglas de negocio completas (permanencia, convocatorias, duplicados,
+		// al corriente de pago)
 		validarSolicitudMatricula(alumnoId, gradoId, anioAcademicoId, cursoIds);
 
+		// Validar método de pago admitido
 		String metodoPago = solicitud.getMetodoPago();
 		if (metodoPago == null || metodoPago.trim().isEmpty()) {
 			throw new ValidationException("Debe seleccionar un método de pago (TARJETA, TRANSFERENCIA o CARTA_PAGO).");
@@ -490,6 +520,7 @@ public class MatriculacionModel {
 					+ "' no reconocido. Opciones válidas: TARJETA, TRANSFERENCIA o CARTA_PAGO.");
 		}
 
+		// Fecha de la solicitud (formato ISO YYYY-MM-DD)
 		String fecha = solicitud.getFechaSolicitud();
 		if (fecha == null || fecha.trim().isEmpty()) {
 			fecha = RelojSistema.getInstance().hoyIso();
@@ -498,6 +529,7 @@ public class MatriculacionModel {
 			fecha = fecha.trim();
 		}
 
+		// Estado y pago según método elegido
 		boolean esTarjeta = "TARJETA".equals(metodoPago);
 		String estadoCurso = esTarjeta ? "PAGADA" : "SOLICITADA";
 		int pagoValidado = esTarjeta ? 1 : 0;
@@ -505,13 +537,18 @@ public class MatriculacionModel {
 		String fechaSolicitud = fecha;
 		String anio = anioAcademicoId.trim();
 
+		// Matricula y sus MatriculaCurso se insertan en la misma transacción: o todo o
+		// nada
 		return db.enTransaccion(conn -> {
 			try {
+				// 1. Obtener nuevo ID correlativo de matrícula
 				String matriculaId = generarSiguienteMatriculaId(conn);
 
+				// 2. Insertar cabecera en Matricula (siempre SOLICITADA)
 				matriculaRepository.insertarMatricula(conn, matriculaId, alumnoId.trim(), gradoId.trim(), anio,
 						fechaSolicitud);
 
+				// 3. Insertar cada asignatura en MatriculaCurso
 				for (OfertaCursoDTO c : asignaturas) {
 					double importe = c.getPrecio() > 0 ? c.getPrecio() : c.getCreditos() * PRECIO_CREDITO;
 					matriculaRepository.insertarCurso(conn, matriculaId, gradoId.trim(), c.getCursoId().trim(),
@@ -553,7 +590,9 @@ public class MatriculacionModel {
 
 	/**
 	 * Carga los datos informativos del alumno y del grado seleccionado para
-	 * precargar el objeto ResumenSolicitudDTO.
+	 * precargar
+	 * el objeto ResumenSolicitudDTO que se presentará en la vista resumen (HU
+	 * 35235).
 	 *
 	 * @param alumnoId Identificador del alumno
 	 * @param gradoId  Identificador del grado (opcional)

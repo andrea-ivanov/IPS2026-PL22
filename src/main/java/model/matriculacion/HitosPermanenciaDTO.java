@@ -1,7 +1,8 @@
 package model.matriculacion;
 
 /**
- * DTO que resume el estado de los hitos del régimen de permanencia del estudiante:
+ * DTO que resume el estado de los hitos del régimen de permanencia del estudiante (HU 35232 - Paso 3).
+ * Incluye:
  * - Mínimo anual: créditos superados en el año evaluado frente a 12 créditos.
  * - Mínimo al tercer año: créditos superados acumulados frente a 90 créditos.
  */

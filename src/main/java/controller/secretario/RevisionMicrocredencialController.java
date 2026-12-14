@@ -23,8 +23,9 @@ import util.exception.ValidationException;
 import view.secretario.SecretarioView;
 
 /**
- * Controlador de la pestaña de propuestas de microcredenciales de Secretaría:
- * listado de propuestas pendientes, aceptación y rechazo con motivo.
+ * Controlador de la pestaña "Propuestas de Microcredenciales" de Secretaría (HU 35994):
+ * listado de las microcredenciales PROPUESTAS, aceptación y rechazo con motivo.
+ * Va aparte de SecretarioController para no mezclarse con la gestión de matrículas.
  */
 public class RevisionMicrocredencialController {
     private static final int COLUMNA_ID = 0;
@@ -46,6 +47,7 @@ public class RevisionMicrocredencialController {
         SwingUtil.exceptionWrapper(this::cargarPropuestasPendientes);
     }
 
+    /** Rellena la tabla con las microcredenciales PROPUESTAS, la más antigua primero. */
     private void cargarPropuestasPendientes() {
         List<PropuestaMicrocredencialDTO> propuestas = model.getPropuestasPendientes();
         DefaultTableModel tabla = (DefaultTableModel) view.getTabPropuestas().getModel();
@@ -89,6 +91,7 @@ public class RevisionMicrocredencialController {
         cargarPropuestasPendientes();
     }
 
+    /** Pide el motivo, que valida el modelo. Rechazar no se puede deshacer: el profesor tendría que proponerla de nuevo. */
     private void rechazarPropuesta() {
         int fila = filaSeleccionada("rechazarla");
         String microcredencialId = valorColumna(fila, COLUMNA_ID);
@@ -117,10 +120,12 @@ public class RevisionMicrocredencialController {
 
             @Override
             public void ancestorRemoved(AncestorEvent event) {
+                // nada que hacer
             }
 
             @Override
             public void ancestorMoved(AncestorEvent event) {
+                // nada que hacer
             }
         });
 
@@ -149,6 +154,7 @@ public class RevisionMicrocredencialController {
         cargarPropuestasPendientes();
     }
 
+    /** Fila seleccionada en el modelo de la tabla; la acción se usa en el aviso si no hay ninguna. */
     private int filaSeleccionada(String accion) {
         JTable tabla = view.getTabPropuestas();
         int fila = tabla.getSelectedRow();

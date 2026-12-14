@@ -17,8 +17,9 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * Panel de matrícula FIP de Secretaría: selección de FIP,
- * alta de asistentes y consulta de inscritos.
+ * Pestaña «Matrícula FIP» de Secretaría (HU 37046): elegir una FIP, buscar al profesor o alumno y matricularlo,
+ * y ver los inscritos. Las matrículas no se pueden anular. Va en su propia clase para no mezclarse con
+ * el resto de SecretarioView.
  */
 public class MatriculaFipPanel {
 	public static final String TIPO_ALUMNO = "Alumno";
@@ -42,6 +43,7 @@ public class MatriculaFipPanel {
 		panel.add(crearInscritos(), BorderLayout.CENTER);
 	}
 
+	/** Columna izquierda: FIP, tipo de asistente, usuario y acciones */
 	private JPanel crearFormulario() {
 		JPanel form = panelFiltros("Matricular en una FIP");
 		cbFip = new JComboBox<>();
@@ -63,6 +65,7 @@ public class MatriculaFipPanel {
 		return form;
 	}
 
+	/** Zona derecha: inscritos en la FIP elegida */
 	private JPanel crearInscritos() {
 		String[] columnas = { "Inscripción", "Usuario", "Tipo", "Fecha inscripción", "Resultado" };
 		tabInscritos = new JTable(new DefaultTableModel(columnas, 0) {

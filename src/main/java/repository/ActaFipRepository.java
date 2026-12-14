@@ -13,10 +13,10 @@ import model.fip.FipActaDisplayDTO;
 import util.Database;
 
 /**
- * Acceso a datos de la calificación de los asistentes de una FIP: FIP de un responsable y
- * resultado (APTO / NO_APTO) de cada inscripción.
- * El responsable puede ser profesor (Fip.profesorId) o formador externo (Fip.formadorExternoId),
- * filtrando por la columna correspondiente.
+ * Acceso a datos de la calificación de los asistentes de una FIP (HU 37150): FIP de un responsable y
+ * resultado (APTO / NO_APTO) de cada inscripción. Solo SQL y mapeo a DTO; las reglas están en ActaFipModel.
+ * El responsable es un profesor (Fip.profesorId) o un formador externo (Fip.formadorExternoId): se filtra por la
+ * columna que corresponde, sin deducirla del formato del id.
  */
 public class ActaFipRepository {
 	private static final String SELECT_FIP = "SELECT f.fipId, f.nombre, f.fechaInicio, f.fechaFin, f.fechaCierreActa, "

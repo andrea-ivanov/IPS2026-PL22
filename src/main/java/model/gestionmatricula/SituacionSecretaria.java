@@ -1,7 +1,8 @@
 package model.gestionmatricula;
 
 /**
- * Situaciones revisables por el secretario en el listado de matrículas.
+ * Situaciones que revisa el secretario en el listado de matrículas (HU 35229).
+ * Cada una equivale a una de las comprobaciones de MatriculaSecretariaDTO.
  */
 public enum SituacionSecretaria {
 	/** Sin filtrar por situación */

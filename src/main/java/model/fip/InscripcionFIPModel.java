@@ -15,15 +15,20 @@ import util.exception.ResourceNotFoundException;
 import util.exception.ValidationException;
 
 /**
- * Matrícula presencial de profesores y alumnos en una FIP por el secretario.
+ * Matrícula presencial de profesores y alumnos en una FIP por el secretario (HU 37046).
  * Reglas de negocio:
- * - Solo el secretario realiza la inscripción buscando al usuario.
- * - Los profesores de plantilla pueden matricularse directamente salvo el responsable de la FIP.
- * - Los formadores externos no pueden matricularse como asistentes.
- * - Un alumno necesita un contrato vigente en la fecha de inicio de la FIP.
- * - El plazo va desde la creación de la FIP hasta el día anterior a su inicio.
- * - No se permite matrícula duplicada, es gratuita, no se puede anular y queda PENDIENTE hasta calificación.
- * - Si la FIP tiene máximo de plazas, se bloquea al completarse.
+ * - Los usuarios no se automatriculan: la inscripción la hace solo el secretario buscando al usuario.
+ * - Un profesor de la plantilla puede matricularse directamente.
+ * - Los formadores externos no pueden matricularse: solo imparten FIP.
+ * - El profesor responsable de una FIP no puede matricularse como asistente en ella (no se puede ser docente y alumno en el mismo curso).
+ * - Un alumno solo puede matricularse si tiene un contrato registrado vigente en la fecha de inicio de la FIP.
+ * - Solo se puede matricular hasta el día anterior al inicio de la FIP; desde el día de inicio no se admiten nuevas altas.
+ * - La matrícula se abre el día en que se crea la FIP (Fip.fechaCreacion).
+ * - No se puede matricular dos veces al mismo usuario en la misma FIP.
+ * - La matrícula en una FIP es siempre gratuita: no hay pago.
+ * - Al matricular, la inscripción queda con resultado PENDIENTE hasta que la califique el profesor responsable.
+ * - Las matrículas no se pueden anular: la plaza asignada queda ocupada.
+ * - Si la FIP tiene un máximo de plazas (Fip.plazas), se bloquea la matrícula al llenarse.
  */
 public class InscripcionFIPModel {
 	public static final double PRECIO_MATRICULA = 0.0;
@@ -49,6 +54,10 @@ public class InscripcionFIPModel {
 		this.alumnoRepository = null;
 	}
 
+	// =========================================================================
+	// Consulta y guardado (tablas Fip e InscripcionFip)
+	// =========================================================================
+
 	/** Todas las FIP con sus plazas ocupadas, de la que empieza más tarde a la que empezó antes */
 	public List<FIPDTO> getFips() {
 		return repositorio().findFips();
@@ -60,7 +69,7 @@ public class InscripcionFIPModel {
 		return repositorio().findInscritos(fipId.trim());
 	}
 
-	/** FIP en las que está inscrito un alumno. */
+	/** FIP en las que está inscrito un alumno, para su expediente (HU 36967) */
 	public List<MatriculaFipDisplayDTO> getFipsAlumno(String alumnoId) {
 		if (alumnoId == null || alumnoId.trim().isEmpty()) {
 			return new ArrayList<>();
@@ -69,8 +78,10 @@ public class InscripcionFIPModel {
 	}
 
 	/**
-	 * FIP en las que el profesor está inscrito como asistente, de la más reciente a la más antigua.
-	 * Mientras el acta esté abierta devuelve PENDIENTE aunque exista calificación provisional.
+	 * FIP en las que el profesor está inscrito como asistente (pasadas, en curso y futuras), de la que empieza más
+	 * tarde a la que empezó antes (HU 37151). El asistente solo ve su resultado cuando el acta está cerrada: mientras
+	 * está abierta ve PENDIENTE aunque el responsable ya le haya calificado, porque aún lo puede cambiar.
+	 * Un formador externo no puede ser asistente: no tiene FIP.
 	 * @throws ValidationException si falta el profesor
 	 */
 	public List<FipAsistenteDisplayDTO> getFipsProfesorAsistente(ProfesorDTO profesor) {
@@ -142,6 +153,10 @@ public class InscripcionFIPModel {
 		repositorio();
 		return alumnoRepository;
 	}
+
+	// =========================================================================
+	// Reglas de la matrícula (no usan la base de datos, salvo el contrato del alumno)
+	// =========================================================================
 
 	/**
 	 * La matrícula se abre el día en que el administrador crea la FIP.
@@ -240,7 +255,7 @@ public class InscripcionFIPModel {
 	}
 
 	/**
-	 * Valida de forma completa los requisitos para matricular a un usuario en una FIP.
+	 * Valida de forma completa los requisitos para matricular a un usuario en una FIP (HU 37046).
 	 * @param fipId identificador de la FIP
 	 * @param fechaInicioFip fecha de inicio de la FIP (AAAA-MM-DD)
 	 * @param fechaHoy fecha actual de la operación (AAAA-MM-DD)

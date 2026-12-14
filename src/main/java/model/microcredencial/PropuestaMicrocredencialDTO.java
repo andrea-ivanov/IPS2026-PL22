@@ -1,7 +1,9 @@
 package model.microcredencial;
 
 /**
- * Microcredencial PROPUESTA pendiente de revisión por el secretario (sus atributos coinciden con los alias SQL para DbUtils).
+ * Una microcredencial PROPUESTA pendiente de revisión por el secretario (HU 35994).
+ * Los nombres de los atributos coinciden con los alias de la query para que DbUtils los mapee.
+ * Sin Lombok a propósito: getters y setters escritos a mano.
  */
 public class PropuestaMicrocredencialDTO {
 	private String microcredencialId;

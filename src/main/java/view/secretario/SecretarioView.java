@@ -10,7 +10,9 @@ import java.awt.*;
 import static view.comun.Estilo.*;
 
 /**
- * Vista principal de Secretaría con listados paginados y detalle de matrícula.
+ * Vista de Secretaría con el estilo de la vista de Estudiante: fondo claro, tarjetas blancas,
+ * tablas con filas alternas y estados de color. Los listados de matrículas y de grupos se muestran
+ * por páginas (las filas de cada página las carga el controlador).
  */
 public class SecretarioView {
     public static final int COL_MATRICULA = 0;
@@ -21,6 +23,7 @@ public class SecretarioView {
     public static final int COL_GRUPO_CODIGO = 2;
     public static final int COL_GRUPO_LIBRES = 8;
 
+    // Opciones del filtro de situaciones que revisa el secretario
     public static final String SITUACION_TODAS = "TODAS";
     public static final String SITUACION_PAGO_PENDIENTE = "Pago pendiente de validar";
     public static final String SITUACION_SIN_PAGAR = "Sin pagar (año iniciado)";
@@ -53,6 +56,7 @@ public class SecretarioView {
     private JComboBox<String> cbFiltroSituacion;
     private JTable tabMatriculas;
 
+    // Pestaña de consulta de grupos (HU 35226)
     private JComboBox<String> cbGruposAnio;
     private JComboBox<String> cbGruposGrado;
     private JComboBox<String> cbGruposCurso;
@@ -63,12 +67,14 @@ public class SecretarioView {
     private JLabel lblResultadosGrupos;
     private PanelPaginacion paginacionGrupos;
 
+    // Pestaña de propuestas de microcredenciales
     private JTable tabPropuestas;
     private JButton btnAceptarPropuesta;
     private JButton btnRechazarPropuesta;
     private JButton btnRecargarPropuestas;
     private JLabel lblResultadosPropuestas;
 
+    // Pestañas de FIP (sprint 3), cada una en su propia clase
     private final ContratosAlumnoPanel contratosPanel = new ContratosAlumnoPanel();
     private final MatriculaFipPanel matriculaFipPanel = new MatriculaFipPanel();
 
@@ -154,6 +160,10 @@ public class SecretarioView {
         return cabecera;
     }
 
+    // =========================================================================
+    // Pestaña de matrículas
+    // =========================================================================
+
     private JPanel createListadoPanel() {
         JPanel panel = panelPestana();
 
@@ -219,6 +229,14 @@ public class SecretarioView {
         return panel;
     }
 
+    // =========================================================================
+    // Pestaña de grupos (HU 35226)
+    // =========================================================================
+
+    /**
+     * HU 35226: consulta de los grupos (plazas, profesores) y de los alumnos de
+     * cada grupo en un año académico.
+     */
     private JPanel createGruposPanel() {
         JPanel panel = panelPestana();
 
@@ -295,9 +313,14 @@ public class SecretarioView {
         return panel;
     }
 
+    /** Cambia el título de la lista de alumnos del grupo seleccionado. */
     public void setTituloAlumnosGrupo(String titulo) {
         lblTituloAlumnosGrupo.setText(titulo);
     }
+
+    // =========================================================================
+    // Pestaña de propuestas de microcredenciales
+    // =========================================================================
 
     private JPanel createPropuestasPanel() {
         JPanel panel = panelPestana();
@@ -352,6 +375,10 @@ public class SecretarioView {
         panel.add(propuestasCard, BorderLayout.CENTER);
         return panel;
     }
+
+    // =========================================================================
+    // Detalle de una matrícula (HU 35229)
+    // =========================================================================
 
     private JPanel createDetallePanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 14));
@@ -424,6 +451,7 @@ public class SecretarioView {
         return label;
     }
 
+    /** Añade una fila de la ficha con dos pares etiqueta / valor y devuelve la siguiente fila. */
     private static int addDato(JPanel panel, int fila, String etiqueta1, JLabel valor1, String etiqueta2,
             JLabel valor2) {
         addPar(panel, fila, 0, etiqueta1, valor1);
@@ -451,6 +479,10 @@ public class SecretarioView {
         panel.add(valor, c);
     }
 
+    // =========================================================================
+    // Auxiliares de construcción
+    // =========================================================================
+
     private static JPanel panelPestana() {
         JPanel panel = new JPanel(new BorderLayout(12, 0));
         panel.setBackground(FONDO);
@@ -475,6 +507,7 @@ public class SecretarioView {
         return filterPanel;
     }
 
+    /** Tarjeta de filtros con ancho fijo y desplazamiento vertical si la ventana es baja. */
     private static JComponent envolverFiltros(JPanel filterPanel) {
         JPanel tarjeta = new TarjetaAnchoFijo();
         tarjeta.add(filterPanel, BorderLayout.NORTH);
@@ -549,6 +582,7 @@ public class SecretarioView {
         }
     }
 
+    /** Pie de una tabla: texto con las filas mostradas a la izquierda y la paginación a la derecha. */
     private static JPanel crearPie(JLabel resultados, PanelPaginacion paginacion) {
         JPanel pie = new JPanel(new BorderLayout(10, 0));
         pie.setOpaque(false);
@@ -574,6 +608,7 @@ public class SecretarioView {
         }
     }
 
+    /** Ancho mínimo de columnas cortas (año, DNI, estado...) para que no se recorten al estrechar la ventana. */
     private static void anchoMinimo(JTable tabla, int ancho, int... columnas) {
         for (int columna : columnas) {
             tabla.getColumnModel().getColumn(columna).setMinWidth(ancho);
@@ -622,6 +657,7 @@ public class SecretarioView {
         table.getColumnModel().getColumn(columnIdx).setCellEditor(new ButtonEditor(new JCheckBox()));
     }
 
+    /** Botón "Ver / Gestionar" de cada fila: blanco con borde y texto azul, centrado en la celda. */
     private static JButton crearBotonFila() {
         JButton button = new JButton(TEXTO_ACCION);
         button.setFont(new Font("Tahoma", Font.BOLD, 11));
@@ -634,6 +670,7 @@ public class SecretarioView {
         return button;
     }
 
+    /** Celda con el botón dentro y un pequeño margen, con el fondo de la fila. */
     private static JPanel envolverBotonFila(JButton button) {
         JPanel celda = new JPanel(new BorderLayout());
         celda.setBorder(new EmptyBorder(3, 8, 3, 8));

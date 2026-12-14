@@ -3,7 +3,7 @@ package model.grado;
 import lombok.*;
 
 /**
- * Datos de un grado para la pantalla de revisión del revisor externo:
+ * Datos de un grado para la pantalla de revisión del revisor externo (HU 36455):
  * su estado, la decisión que se muestra y la fecha del último dictamen.
  */
 @Getter

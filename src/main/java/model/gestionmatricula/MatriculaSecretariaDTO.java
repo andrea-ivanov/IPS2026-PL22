@@ -1,7 +1,12 @@
 package model.gestionmatricula;
 
 /**
- * DTO de curso matriculado para la vista de Secretaría (datos de alumno, grado, grupos y pago/cancelación).
+ * DTO para la vista de Secretaría (HU 35226 consulta y HU 35229 ciclo de vida).
+ * Cada fila representa un curso matriculado (MatriculaCurso) con los datos
+ * básicos del estudiante, del grado, de los grupos asignados y del pago/cancelación.
+ *
+ * Sin Lombok a propósito: el compilador de VS Code/Eclipse generaba la clase corrupta
+ * (ClassFormatError) y Apache Commons DbUtils necesita getters/setters reales.
  */
 public class MatriculaSecretariaDTO {
 	private String matriculaId;
@@ -29,6 +34,10 @@ public class MatriculaSecretariaDTO {
 	public MatriculaSecretariaDTO() {
 		super();
 	}
+
+	// =========================================================================
+	// Situaciones que revisa el secretario (consultas de docs/DATABASE.md, HU 35229)
+	// =========================================================================
 
 	/** Pagada por transferencia o carta de pago y pendiente de que el secretario la valide. */
 	public boolean isPagoPendienteValidar() {

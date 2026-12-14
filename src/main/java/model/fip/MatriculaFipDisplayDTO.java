@@ -1,7 +1,8 @@
 package model.fip;
 
 /**
- * DTO para mostrar las Formaciones Internas del Personal (FIP) en el expediente de un estudiante.
+ * DTO para mostrar las Formaciones Internas del Personal (FIP) de un estudiante
+ * en la pestaña "FIP" de su expediente ("Mis Matrículas", HU 36967).
  */
 public class MatriculaFipDisplayDTO {
 	private String fipId;
